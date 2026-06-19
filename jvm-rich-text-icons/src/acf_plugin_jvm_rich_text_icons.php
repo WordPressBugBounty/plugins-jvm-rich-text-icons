@@ -84,29 +84,54 @@ class JVM_acf_plugin_jvm_rich_text_icons {
             return;
         }
 
-        echo '<script>
-          if (typeof acf === \'undefined\') { /* ACF not loaded on this screen */ } else
-          acf.add_filter(\'select2_args\', function(args) {
-            args.templateSelection = function(selection) {
-              var $selection = jQuery(\'<span class="acf-selection"></span>\');
+        $css_class = JVM_Richtext_icons::get_class_prefix();
 
-              $selection.html(acf.escHtml(selection.text));
-              $selection.data(\'element\', selection.element);
+        echo '<style>
+          .select2-jvm-rich-text-icon-edit + .select2 .select2-selection__rendered i,
+          .select2-jvm-rich-text-icon-edit + .select2 .select2-results__option i {
+            width: 1em;
+            height: 1em;
+            margin-right: 4px;
+            vertical-align: -0.125em;
+          }
+        </style>
+        <script>
+          if (typeof acf === \'undefined\') { /* ACF not loaded on this screen */ } else {
+          var jvmIconCssClass = ' . wp_json_encode( $css_class ) . ';
 
-              return $selection;
+          acf.add_filter(\'select2_args\', function(args, $select) {
+            if ($select && $select.hasClass(\'select2-jvm-rich-text-icon\')) {
+              args.escapeMarkup = function(markup) {
+                return markup;
+              };
             }
-
-            args.templateResult = function(selection) {
-              var $selection = jQuery(\'<span class="acf-selection"></span>\');
-
-              $selection.html(acf.escHtml(selection.text));
-              $selection.data(\'element\', selection.element);
-
-              return $selection;
-            }
-
             return args;
           });
+
+          acf.add_action(\'ready_field/type=jvm_rich_text_icon append_field/type=jvm_rich_text_icon\', function($field) {
+            setTimeout(function() {
+              var $select = $field.find(\'select.select2-jvm-rich-text-icon\');
+              if (!$select.length) return;
+
+              function renderSelection(value) {
+                if (!value || value === \'null\') return;
+                var icon = \'<i class="\' + jvmIconCssClass + \' \' + value + \'" aria-hidden="true"></i> \';
+                $field.find(\'.select2-selection__rendered\').html(icon + value);
+              }
+
+              renderSelection($select.val());
+
+              $select.on(\'select2:select\', function(e) {
+                var id = e.params && e.params.data && e.params.data.id;
+                if (id && typeof id === \'string\') {
+                  setTimeout(function() {
+                    renderSelection(id);
+                  }, 0);
+                }
+              });
+            }, 50);
+          }, null, 20);
+          }
         </script>';
     }
 

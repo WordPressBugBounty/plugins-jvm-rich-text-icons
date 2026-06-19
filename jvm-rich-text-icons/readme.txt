@@ -3,8 +3,8 @@ Contributors: jorisvanmontfort
 Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
-Tested up to: 6.9.4
-Stable tag: 1.7.0
+Tested up to: 7.0
+Stable tag: 1.7.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -84,6 +84,9 @@ add_filter( 'jvm_richtext_icons_show_settings', '__return_false');
 Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
 
 == Changelog ==
+
+= 1.7.1 =
+* Fixed a bug with the ACF select 2 icon selector showing [Object, object] for the selected icon.
 
 = 1.7.0 =
 * Settings page split into two tabs: **Icon Set** (existing settings) and **Tools & Settings** (new).
