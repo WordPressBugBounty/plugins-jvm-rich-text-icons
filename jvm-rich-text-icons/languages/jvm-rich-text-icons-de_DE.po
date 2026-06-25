@@ -2,8 +2,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: JVM Rich Text Icons\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-06 14:58:54+0000\n"
-"PO-Revision-Date: 2026-05-06 14:58:54+0000\n"
+"POT-Creation-Date: 2026-06-25 09:41:32+0000\n"
+"PO-Revision-Date: 2026-06-25 09:41:32+0000\n"
 "Last-Translator: DeepL Auto Translation\n"
 "Language-Team: DE\n"
 "Language: de_DE\n"
@@ -12,6 +12,33 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: views/settings-tools.php:6
+msgid "SVG Uploads"
+msgstr "SVG-Uploads"
+
+#: views/settings-tools.php:7
+msgid "All SVG uploads are sanitized for security and can undergo additional processing. This is especially useful when using the Inline SVG render technology."
+msgstr "Alle SVG-Uploads werden aus Sicherheitsgründen bereinigt und können einer zusätzlichen Verarbeitung unterzogen werden. Dies ist besonders nützlich, wenn Sie die Inline-SVG-Rendering-Technologie verwenden."
+
+#: views/settings-tools.php:14
+msgid "Save Settings"
+msgstr "Einstellungen speichern"
+
+#: views/settings-tools.php:20
+msgid "Bulk Sanitize SVGs"
+msgstr "SVGs stapelweise bereinigen"
+
+#: views/settings-tools.php:26
+msgid "The SVG uploads directory is not writable. Bulk sanitize will not work until permissions are fixed: %s"
+msgstr "Das Verzeichnis für SVG-Uploads ist nicht beschreibbar. Die Stapelbereinigung funktioniert erst, wenn die Berechtigungen korrigiert wurden: %s"
+
+#: views/settings-tools.php:32
+msgid "Re-process all uploaded SVG icons through the sanitizer settings above. Files are updated in place. <br /><strong>Please note: </strong> Sanitation is irreversible. It is advised you have a backup of the wp-content/uploads/jvm-rich-text-icons just in case icons break."
+msgstr "Alle hochgeladenen SVG-Icons erneut mit den obigen Bereinigungseinstellungen verarbeiten. Dateien werden direkt aktualisiert. <br /><strong>Bitte beachten: </strong> Die Bereinigung ist nicht umkehrbar. Erstellen Sie eine Sicherung von wp-content/uploads/jvm-rich-text-icons, falls Icons beschädigt werden."
+
+#: views/settings-tools.php:47
+msgid "Sanitize All Icons"
+msgstr "Alle Icons bereinigen"
 
 #: views/settings.php:10
 msgid "Rich Text Icons Settings"
@@ -45,34 +72,6 @@ msgstr "SVG-Icons zum Hochladen hierher ziehen"
 #: views/icon-list.php:29
 msgid "No custom icons have been uploaded. Please upload some SVG files to create your custom icon set."
 msgstr "Es wurden keine eigenen Icons hochgeladen. Bitte laden Sie einige SVG-Dateien hoch, um Ihr eigenes Icon-Set zu erstellen."
-
-#: views/settings-tools.php:6
-msgid "SVG Uploads"
-msgstr "SVG-Uploads"
-
-#: views/settings-tools.php:7
-msgid "All SVG uploads are sanitized for security and can undergo additional processing. This is especially useful when using the Inline SVG render technology."
-msgstr "Alle SVG-Uploads werden aus Sicherheitsgründen bereinigt und können einer zusätzlichen Verarbeitung unterzogen werden. Dies ist besonders nützlich, wenn Sie die Inline-SVG-Rendering-Technologie verwenden."
-
-#: views/settings-tools.php:14
-msgid "Save Settings"
-msgstr "Einstellungen speichern"
-
-#: views/settings-tools.php:20
-msgid "Bulk Sanitize SVGs"
-msgstr "SVGs stapelweise bereinigen"
-
-#: views/settings-tools.php:26
-msgid "The SVG uploads directory is not writable. Bulk sanitize will not work until permissions are fixed: %s"
-msgstr "Das Verzeichnis für SVG-Uploads ist nicht beschreibbar. Die Stapelbereinigung funktioniert erst, wenn die Berechtigungen korrigiert wurden: %s"
-
-#: views/settings-tools.php:32
-msgid "Re-process all uploaded SVG icons through the sanitizer settings above. Files are updated in place. <br /><strong>Please note: </strong> Sanitation is irreversible. It is advised you have a backup of the wp-content/uploads/jvm-rich-text-icons just in case icons break."
-msgstr "Alle hochgeladenen SVG-Icons erneut mit den obigen Bereinigungseinstellungen verarbeiten. Dateien werden direkt aktualisiert. <br /><strong>Bitte beachten: </strong> Die Bereinigung ist nicht umkehrbar. Erstellen Sie eine Sicherung von wp-content/uploads/jvm-rich-text-icons, falls Icons beschädigt werden."
-
-#: views/settings-tools.php:47
-msgid "Sanitize All Icons"
-msgstr "Alle Icons bereinigen"
 
 #: src/fields/class-jvm_acf_jvm_rich_text_icons5.php:38
 msgid "JVM Icon"
@@ -119,7 +118,7 @@ msgid "A custom icon set is being loaded from: %s. Keep your setting set to the 
 msgstr "Ein benutzerdefiniertes Icon-Set wird geladen von: %s. Behalten Sie die Einstellung auf dem Standard Font Awesome Icon-Set, damit dies funktioniert. Das benutzerdefinierte Icon-Set kann nicht geladen werden, wenn Sie ein SVG-Icon-Set von dieser Seite aus erstellen."
 
 #: src/settings.php:99
-#: src/init.php:132
+#: src/init.php:149
 msgid "Delete Icon"
 msgstr "Icon löschen"
 
@@ -239,15 +238,89 @@ msgstr "Weiße Masken umwandeln"
 msgid "Auto-detect icons that use white shapes as cutouts and convert them to proper SVG mask elements. This ensures they render correctly with currentColor."
 msgstr "Erkennt automatisch Icons, die weiße Formen als Ausschnitte verwenden, und wandelt diese in korrekte SVG-Maskenelemente um. So werden sie mit currentColor korrekt dargestellt."
 
-#: src/init.php:70
+#: src/pattern-overrides-control.js:58
+msgid "Reset override"
+msgstr "Überschreibung zurücksetzen"
+
+#: src/pattern-overrides-control.js:75
+msgid "Overrides"
+msgstr "Überschreibungen"
+
+#: src/pattern-overrides-control.js:78
+msgid "This icon and its color can be changed in each instance of this pattern."
+msgstr "Dieses Symbol und seine Farbe können in jeder Instanz dieses Musters geändert werden."
+
+#: src/pattern-overrides-control.js:82
+msgid "Allow this icon and its color to be changed per pattern instance."
+msgstr "Es soll möglich sein, dieses Symbol und seine Farbe für jede Musterinstanz individuell anzupassen."
+
+#: src/pattern-overrides-control.js:94
+msgid "Disable overrides"
+msgstr "Überschreibungen deaktivieren"
+
+#: src/pattern-overrides-control.js:101
+msgid "Name this block"
+msgstr "Gib diesem Block einen Namen"
+
+#: src/pattern-overrides-control.js:116
+msgid "Enable overrides"
+msgstr "Überschreibungen aktivieren"
+
+#: src/icon-picker.js:25
+msgid "Search"
+msgstr "Suche"
+
+#: src/icon-picker.js:49
+msgid "No icons found."
+msgstr "Es wurden keine Symbole gefunden."
+
+#: src/blocks.js:61
+#: src/controls.js:41
+#: src/controls.js:52
+msgid "Insert Icon"
+msgstr "Symbol einfügen"
+
+#: src/blocks.js:168
+msgid "Replace"
+msgstr "Ersetzen"
+
+#: src/blocks.js:169
+msgid "Replace icon"
+msgstr "Symbol ersetzen"
+
+#: src/blocks.js:175
+msgid "Icon color"
+msgstr "Farbe des Symbols"
+
+#: src/blocks.js:185
+msgid "Remove link"
+msgstr "Link entfernen"
+
+#: src/blocks.js:186
+msgid "Add link"
+msgstr "Link hinzufügen"
+
+#: src/blocks.js:262
+msgid "Icon"
+msgstr "Symbol"
+
+#: src/blocks.js:272
+msgid "Font Size (px)"
+msgstr "Schriftgröße (px)"
+
+#: src/blocks.js:284
+msgid "Icon Color Override"
+msgstr "Farbe der Symbole überschreiben"
+
+#: src/init.php:86
 msgid "Donate to Support"
 msgstr "Spende zur Unterstützung"
 
-#: src/init.php:94
+#: src/init.php:110
 msgid "Insert icon"
 msgstr "Icon einfügen"
 
-#: src/init.php:306
+#: src/init.php:323
 msgid "Enjoying %1$s? Please consider %2$sleaving a review%3$s — it helps other WordPress users find this plugin."
 msgstr "Gefällt Ihnen %1$s? Bitte hinterlassen Sie %2$seine Bewertung%3$s — das hilft anderen WordPress-Nutzern, dieses Plugin zu finden."
 

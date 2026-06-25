@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
 Tested up to: 7.0
-Stable tag: 1.7.1
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -20,7 +20,7 @@ Add icons to any rich text field in the WordPress block editor. Insert icons inl
 * **Icon picker** - Select icons from a searchable popup in the block editor toolbar.
 * **Font Awesome included** - Ships with Font Awesome 4.7, 5.x and 6.x. Choose your preferred version from the settings.
 * **Custom SVG icon set** - Upload your own SVG icons via a drag & drop uploader in the plugin settings. This is the recommended approach for the best performance.
-* **Single icon block** - A dedicated block with font size, color, alignment and spacing options.
+* **Single icon block** - A dedicated block with font size, color, alignment and spacing options. Supports Pattern Overrides (WordPress 6.9+), so the icon and its color can be customized per instance when the block is used inside a synced pattern.
 * **ACF integration** - Adds a "JVM Icon" field type for Advanced Custom Fields.
 
 [See it in action](https://nl.wordpress.org/plugins/jvm-rich-text-icons/?preview=1)
@@ -84,6 +84,14 @@ add_filter( 'jvm_richtext_icons_show_settings', '__return_false');
 Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
 
 == Changelog ==
+
+= 1.8.0 =
+* The single icon block now supports WordPress Pattern Overrides (block bindings, WordPress 6.9+). When the block is placed inside a synced pattern, the icon and a new optional color override can be enabled for per-instance customization, so each placement of the pattern can show a different icon or color.
+* Added a new `iconColor` attribute and an "Icon Color Override" control in the block sidebar. This is separate from the existing text color support and is specifically meant to be overridden per pattern instance.
+* Added "Enable overrides" / "Reset override" controls to the block's Advanced panel, since WordPress core only shows its built-in versions of these controls for paragraph, heading, button and image blocks.
+* Fixed a bug where the editor could freeze when overrides were enabled on the single icon block inside a synced pattern, caused by the block re-applying its default attributes on every render.
+* The single icon block's "Replace icon" toolbar control now shows as a text button ("Replace"), matching the convention used by the core Image block's "Replace" button.
+* Fixed JavaScript-side translations for the single icon block (the icon picker, color controls, and pattern override controls were never actually translatable due to a missing `wp_set_script_translations()` call and a text domain typo in several `__()` calls). Block editor strings now translate correctly into Dutch and German.
 
 = 1.7.1 =
 * Fixed a bug with the ACF select 2 icon selector showing [Object, object] for the selected icon.

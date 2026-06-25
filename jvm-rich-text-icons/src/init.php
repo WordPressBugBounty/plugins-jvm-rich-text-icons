@@ -36,6 +36,10 @@ class JVM_Richtext_icons
         add_action("admin_notices", [$this, "maybe_show_review_notice"]);
         add_action("wp_ajax_jvm_richtext_dismiss_review", [$this, "dismiss_review_notice"]);
 
+        // Allow "icon" and "iconColor" to be overridden per-instance via Pattern
+        // Overrides / Block Bindings when this block is placed inside a synced pattern.
+        add_filter("block_bindings_supported_attributes_jvm/single-icon", [$this, "block_bindings_supported_attributes"]);
+
         /**
          * Register Gutenberg block on server-side from block.json.
          *
@@ -45,7 +49,68 @@ class JVM_Richtext_icons
         register_block_type(plugin_dir_path(__DIR__) . "src", [
             "editor_script" => "jvm-rich-text-icons-js",
             "editor_style" => "jvm-rich-text-icons-editor-css",
+            "render_callback" => [$this, "render_single_icon_block"],
         ]);
+    }
+
+    /**
+     * Server-side render for the Single icon block.
+     *
+     * The block also has a static JS `save()` for content portability, but a
+     * render_callback is required for Pattern Overrides to actually take effect
+     * on the front end: WordPress only merges override values into $attributes
+     * for blocks with a render_callback. Without one, the front end just echoes
+     * the static saved HTML verbatim and per-instance overrides are silently
+     * ignored (overrides only patch HTML for attributes with a "source" in
+     * block.json, which "icon"/"iconColor" intentionally are not).
+     *
+     * @param array $attributes Block attributes, already merged with any
+     *                          Pattern Overrides values by WP_Block::render().
+     * @return string
+     */
+    public function render_single_icon_block($attributes)
+    {
+        $class_prefix = self::get_class_prefix();
+        $icon_class = trim($class_prefix . " " . ($attributes["icon"] ?? ""));
+        $font_size = isset($attributes["fontSize"]) ? (int) $attributes["fontSize"] : 32;
+
+        $style = "font-size:" . $font_size . "px";
+        if (!empty($attributes["iconColor"])) {
+            $style .= ";color:" . $attributes["iconColor"];
+        }
+
+        $icon_html = sprintf(
+            '<i class="%s" aria-hidden="true" style="%s"> </i>',
+            esc_attr($icon_class),
+            esc_attr($style),
+        );
+
+        if (!empty($attributes["url"])) {
+            $link_attrs = 'href="' . esc_url($attributes["url"]) . '"';
+            if (!empty($attributes["linkTarget"])) {
+                $link_attrs .= ' target="' . esc_attr($attributes["linkTarget"]) . '"';
+            }
+            if (!empty($attributes["rel"])) {
+                $link_attrs .= ' rel="' . esc_attr($attributes["rel"]) . '"';
+            }
+            $inner = "<a " . $link_attrs . ">" . $icon_html . "</a>";
+        } else {
+            $inner = $icon_html;
+        }
+
+        return sprintf("<div %s>%s</div>", get_block_wrapper_attributes(), $inner);
+    }
+
+    /**
+     * Expose the Single icon block's "icon" and "iconColor" attributes for
+     * Pattern Overrides (WP 6.9+ block bindings).
+     *
+     * @param string[] $attributes
+     * @return string[]
+     */
+    public function block_bindings_supported_attributes($attributes)
+    {
+        return array_merge($attributes, ["icon", "iconColor"]);
     }
 
     /**
@@ -111,6 +176,7 @@ class JVM_Richtext_icons
             // Register block editor script for backend.
             $asset_file = include plugin_dir_path(__DIR__) . "dist/blocks.asset.php";
             wp_enqueue_script("jvm-rich-text-icons-js", plugins_url("/dist/blocks.js", dirname(__FILE__)), $asset_file["dependencies"], $asset_file["version"], true);
+            wp_set_script_translations("jvm-rich-text-icons-js", "jvm-rich-text-icons", plugin_dir_path(__DIR__) . "languages");
 
             // Register block editor styles for backend.
             wp_enqueue_style(

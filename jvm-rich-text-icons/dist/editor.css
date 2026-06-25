@@ -81,6 +81,21 @@ ul.jvm-richtext-icons-list li .components-button.is-selected {
   background: rgba(0, 124, 186, 0.08);
 }
 
+/* Icon color override control in sidebar (InspectorControls) */
+.jvm-richtext-icon-color {
+  margin-top: 16px;
+}
+
+/* Pattern overrides "Enable overrides" name field + button (Advanced panel) */
+.jvm-richtext-icon-overrides > * + * {
+  margin-top: 8px;
+}
+
+/* Icon color toolbar popover */
+.jvm-richtext-icon-color-popover {
+  padding: 16px;
+}
+
 /* Icon picker in sidebar (InspectorControls) */
 .components-panel__body .jvm-richtext-icons-picker .jvm-richtext-icons-panel {
   max-height: 274px;

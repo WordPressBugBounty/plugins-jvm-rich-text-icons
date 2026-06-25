@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Wrap You In Love 1\n"
+"Project-Id-Version: JVM Rich Text Icons\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-06 14:41:42+0000\n"
-"PO-Revision-Date: 2026-05-06 14:41:42+0000\n"
+"POT-Creation-Date: 2026-06-25 09:41:32+0000\n"
+"PO-Revision-Date: 2026-06-25 09:41:32+0000\n"
 "Last-Translator: DeepL Auto Translation\n"
 "Language-Team: NL\n"
 "Language: nl_NL\n"
@@ -12,6 +12,33 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: views/settings-tools.php:6
+msgid "SVG Uploads"
+msgstr "SVG-uploads"
+
+#: views/settings-tools.php:7
+msgid "All SVG uploads are sanitized for security and can undergo additional processing. This is especially useful when using the Inline SVG render technology."
+msgstr "Alle SVG-uploads worden opgeschoond voor de beveiliging en kunnen extra verwerking ondergaan. Dit is vooral nuttig bij het gebruik van de Inline SVG-rendertechnologie."
+
+#: views/settings-tools.php:14
+msgid "Save Settings"
+msgstr "Instellingen opslaan"
+
+#: views/settings-tools.php:20
+msgid "Bulk Sanitize SVGs"
+msgstr "SVG's in bulk opschonen"
+
+#: views/settings-tools.php:26
+msgid "The SVG uploads directory is not writable. Bulk sanitize will not work until permissions are fixed: %s"
+msgstr "De SVG-uploadsmap is niet beschrijfbaar. Bulk opschonen werkt niet totdat de rechten zijn hersteld: %s"
+
+#: views/settings-tools.php:32
+msgid "Re-process all uploaded SVG icons through the sanitizer settings above. Files are updated in place. <br /><strong>Please note: </strong> Sanitation is irreversible. It is advised you have a backup of the wp-content/uploads/jvm-rich-text-icons just in case icons break."
+msgstr "Verwerk alle geüploade SVG-iconen opnieuw via de opschooninstellingen hierboven. Bestanden worden direct bijgewerkt. <br /><strong>Let op: </strong> Opschonen is onomkeerbaar. Maak een back-up van wp-content/uploads/jvm-rich-text-icons voor het geval iconen kapotgaan."
+
+#: views/settings-tools.php:47
+msgid "Sanitize All Icons"
+msgstr "Alle iconen opschonen"
 
 #: views/settings.php:10
 msgid "Rich Text Icons Settings"
@@ -45,34 +72,6 @@ msgstr "SVG-iconen laten vallen om te uploaden"
 #: views/icon-list.php:29
 msgid "No custom icons have been uploaded. Please upload some SVG files to create your custom icon set."
 msgstr "Er zijn geen aangepaste iconen geüpload. Upload enkele SVG-bestanden om je eigen iconenset te maken."
-
-#: views/settings-tools.php:6
-msgid "SVG Uploads"
-msgstr "SVG-uploads"
-
-#: views/settings-tools.php:7
-msgid "All SVG uploads are sanitized for security and can undergo additional processing. This is especially useful when using the Inline SVG render technology."
-msgstr "Alle SVG-uploads worden opgeschoond voor de beveiliging en kunnen extra verwerking ondergaan. Dit is vooral nuttig bij het gebruik van de Inline SVG-rendertechnologie."
-
-#: views/settings-tools.php:14
-msgid "Save Settings"
-msgstr "Instellingen opslaan"
-
-#: views/settings-tools.php:20
-msgid "Bulk Sanitize SVGs"
-msgstr "SVG's in bulk opschonen"
-
-#: views/settings-tools.php:26
-msgid "The SVG uploads directory is not writable. Bulk sanitize will not work until permissions are fixed: %s"
-msgstr "De SVG-uploadsmap is niet beschrijfbaar. Bulk opschonen werkt niet totdat de rechten zijn hersteld: %s"
-
-#: views/settings-tools.php:32
-msgid "Re-process all uploaded SVG icons through the sanitizer settings above. Files are updated in place. <br /><strong>Please note: </strong> Sanitation is irreversible. It is advised you have a backup of the wp-content/uploads/jvm-rich-text-icons just in case icons break."
-msgstr "Verwerk alle geüploade SVG-iconen opnieuw via de opschooninstellingen hierboven. Bestanden worden direct bijgewerkt. <br /><strong>Let op: </strong> Opschonen is onomkeerbaar. Maak een back-up van wp-content/uploads/jvm-rich-text-icons voor het geval iconen kapotgaan."
-
-#: views/settings-tools.php:47
-msgid "Sanitize All Icons"
-msgstr "Alle iconen opschonen"
 
 #: src/fields/class-jvm_acf_jvm_rich_text_icons5.php:38
 msgid "JVM Icon"
@@ -119,7 +118,7 @@ msgid "A custom icon set is being loaded from: %s. Keep your setting set to the 
 msgstr "Een aangepaste icoonset wordt geladen van: %s. Houd je instelling op de standaard Font Awsome icoonset om dit te laten werken. De aangepaste icoonset kan niet worden geladen als je een SVG-icoonset maakt vanaf deze pagina."
 
 #: src/settings.php:99
-#: src/init.php:132
+#: src/init.php:149
 msgid "Delete Icon"
 msgstr "Icoon verwijderen"
 
@@ -239,15 +238,89 @@ msgstr "Witte maskers omzetten"
 msgid "Auto-detect icons that use white shapes as cutouts and convert them to proper SVG mask elements. This ensures they render correctly with currentColor."
 msgstr "Detecteer automatisch iconen die witte vormen gebruiken als uitsnijdingen en converteer ze naar de juiste SVG-maskerelementen. Dit zorgt ervoor dat ze correct worden weergegeven met currentColor."
 
-#: src/init.php:70
+#: src/pattern-overrides-control.js:58
+msgid "Reset override"
+msgstr "Overschrijving resetten"
+
+#: src/pattern-overrides-control.js:75
+msgid "Overrides"
+msgstr "Overschrijvingen"
+
+#: src/pattern-overrides-control.js:78
+msgid "This icon and its color can be changed in each instance of this pattern."
+msgstr "Dit pictogram en de kleur ervan kunnen in elk exemplaar van dit patroon worden aangepast."
+
+#: src/pattern-overrides-control.js:82
+msgid "Allow this icon and its color to be changed per pattern instance."
+msgstr "Maak het mogelijk om dit pictogram en de kleur ervan per patroonexemplaar aan te passen."
+
+#: src/pattern-overrides-control.js:94
+msgid "Disable overrides"
+msgstr "Overschrijvingen uitschakelen"
+
+#: src/pattern-overrides-control.js:101
+msgid "Name this block"
+msgstr "Geef dit blok een naam"
+
+#: src/pattern-overrides-control.js:116
+msgid "Enable overrides"
+msgstr "Overschrijvingen inschakelen"
+
+#: src/icon-picker.js:25
+msgid "Search"
+msgstr "Zoeken"
+
+#: src/icon-picker.js:49
+msgid "No icons found."
+msgstr "Er zijn geen pictogrammen gevonden."
+
+#: src/blocks.js:61
+#: src/controls.js:41
+#: src/controls.js:52
+msgid "Insert Icon"
+msgstr "Pictogram invoegen"
+
+#: src/blocks.js:168
+msgid "Replace"
+msgstr "Vervangen"
+
+#: src/blocks.js:169
+msgid "Replace icon"
+msgstr "Pictogram vervangen"
+
+#: src/blocks.js:175
+msgid "Icon color"
+msgstr "Kleur van het pictogram"
+
+#: src/blocks.js:185
+msgid "Remove link"
+msgstr "Link verwijderen"
+
+#: src/blocks.js:186
+msgid "Add link"
+msgstr "Link toevoegen"
+
+#: src/blocks.js:262
+msgid "Icon"
+msgstr "Pictogram"
+
+#: src/blocks.js:272
+msgid "Font Size (px)"
+msgstr "Lettergrootte (px)"
+
+#: src/blocks.js:284
+msgid "Icon Color Override"
+msgstr "Kleur van pictogram overschrijven"
+
+#: src/init.php:86
 msgid "Donate to Support"
 msgstr "Doneer om te steunen"
 
-#: src/init.php:94
+#: src/init.php:110
 msgid "Insert icon"
 msgstr "Icoon invoegen"
 
-#: src/init.php:306
+#: src/init.php:323
 msgid "Enjoying %1$s? Please consider %2$sleaving a review%3$s — it helps other WordPress users find this plugin."
 msgstr "Geniet je van %1$s? Overweeg dan %2$snog een recensie achter te laten%3$s — het helpt andere WordPress-gebruikers om deze plugin te vinden."
 

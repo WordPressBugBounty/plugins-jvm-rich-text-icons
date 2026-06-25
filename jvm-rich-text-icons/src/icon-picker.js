@@ -22,7 +22,7 @@ export default function IconPicker({
         __next40pxDefaultSize
         __nextHasNoMarginBottom
         value={keyword}
-        placeholder={__("Search", "jvm-richtext-icons")}
+        placeholder={__("Search", "jvm-rich-text-icons")}
         onChange={setKeyword}
       />
       <div className="jvm-richtext-icons-panel">
@@ -46,7 +46,7 @@ export default function IconPicker({
             ))}
           </ul>
         ) : (
-          <p>{__("No icons found.", "jvm-richtext-icons")}</p>
+          <p>{__("No icons found.", "jvm-rich-text-icons")}</p>
         )}
       </div>
     </div>

@@ -1,11 +1,12 @@
 import { __ } from "@wordpress/i18n";
 import { registerFormatType } from "@wordpress/rich-text";
-import { Fragment, useState } from "@wordpress/element";
+import { Fragment, useEffect, useState } from "@wordpress/element";
 import { registerBlockType } from "@wordpress/blocks";
 import {
   InspectorControls,
   BlockControls,
   useBlockProps,
+  useSettings,
   __experimentalLinkControl as LinkControl,
 } from "@wordpress/block-editor";
 import {
@@ -14,6 +15,8 @@ import {
   ToolbarButton,
   ToolbarGroup,
   Popover,
+  ColorPalette,
+  BaseControl,
 } from "@wordpress/components";
 
 const linkIcon = (
@@ -45,6 +48,7 @@ import domReady from "@wordpress/dom-ready";
 
 import IconMap from "./controls";
 import IconPicker from "./icon-picker";
+import PatternOverridesControl from "./pattern-overrides-control";
 import metadata from "./block.json";
 
 /**
@@ -54,7 +58,7 @@ const name = "jvm/insert-icons";
 
 export const icon = {
   name,
-  title: __("Insert Icon", "jvm-richtext-icons"),
+  title: __("Insert Icon", "jvm-rich-text-icons"),
   tagName: "i",
   className: null,
   edit({ isOpen, value, onChange, activeAttributes }) {
@@ -104,16 +108,38 @@ registerBlockType(metadata.name, {
       currentFontSize = props.attributes.fontSize;
     }
 
-    // Update the properties
-    props.setAttributes({ icon: selectectValue, fontSize: currentFontSize });
+    // Initialize missing defaults once on insert. This must not run on every
+    // render: when "icon" is bound via Pattern Overrides, setAttributes()
+    // writes straight to the override store with no "value unchanged" check,
+    // so calling it unconditionally during render causes an infinite update
+    // loop (and a frozen editor) for any block placed inside a synced pattern.
+    useEffect(() => {
+      const defaults = {};
+      if (props.attributes.icon === undefined) {
+        defaults.icon = selectectValue;
+      }
+      if (props.attributes.fontSize === undefined) {
+        defaults.fontSize = currentFontSize;
+      }
+      if (Object.keys(defaults).length > 0) {
+        props.setAttributes(defaults);
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     let cssClass = classPrefix + " " + props.attributes.icon;
     let cssStyle = { fontSize: props.attributes.fontSize + "px" };
+    if (props.attributes.iconColor) {
+      cssStyle.color = props.attributes.iconColor;
+    }
 
     const blockProps = useBlockProps();
     const [isLinkPickerOpen, setIsLinkPickerOpen] = useState(false);
+    const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
+    const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
 
-    const { url, linkTarget, rel } = props.attributes;
+    const { url, linkTarget, rel, iconColor } = props.attributes;
+    const [colorPalette] = useSettings("color.palette");
     const hasLink = !!url;
     const opensInNewTab = linkTarget === "_blank";
 
@@ -132,6 +158,25 @@ registerBlockType(metadata.name, {
     return (
       <>
         <BlockControls>
+          {/* Icon and color also need a toolbar entry point, not just the Inspector
+              sidebar: when this block is placed inside a synced pattern instance,
+              WordPress redirects the Inspector to the pattern's own overview, so the
+              sidebar "Icon" panel is unreachable there. The toolbar is not redirected,
+              so this is the only way to actually use overrides on a placed instance. */}
+          <ToolbarGroup>
+            <ToolbarButton
+              text={__("Replace", "jvm-rich-text-icons")}
+              label={__("Replace icon", "jvm-rich-text-icons")}
+              onClick={() => setIsIconPickerOpen((open) => !open)}
+              isActive={isIconPickerOpen}
+            />
+            <ToolbarButton
+              icon="art"
+              label={__("Icon color", "jvm-rich-text-icons")}
+              onClick={() => setIsColorPickerOpen((open) => !open)}
+              isActive={isColorPickerOpen}
+            />
+          </ToolbarGroup>
           <ToolbarGroup>
             <ToolbarButton
               icon={hasLink ? linkOffIcon : linkIcon}
@@ -182,8 +227,39 @@ registerBlockType(metadata.name, {
             />
           </Popover>
         )}
+        {isIconPickerOpen && (
+          <Popover
+            placement="bottom"
+            onClose={() => setIsIconPickerOpen(false)}
+            focusOnMount="firstElement"
+            className="jvm-richtext-icons-popover"
+          >
+            <IconPicker
+              icons={icons}
+              classPrefix={classPrefix}
+              selectedIcon={selectectValue}
+              onSelect={(iconName) => props.setAttributes({ icon: iconName })}
+            />
+          </Popover>
+        )}
+        {isColorPickerOpen && (
+          <Popover
+            placement="bottom"
+            onClose={() => setIsColorPickerOpen(false)}
+            focusOnMount="firstElement"
+          >
+            <div className="jvm-richtext-icon-color-popover">
+              <ColorPalette
+                colors={colorPalette}
+                value={iconColor}
+                onChange={(color) => props.setAttributes({ iconColor: color })}
+                clearable
+              />
+            </div>
+          </Popover>
+        )}
         <InspectorControls>
-          <PanelBody label={__("Icon")}>
+          <PanelBody label={__("Icon", "jvm-rich-text-icons")}>
             <IconPicker
               icons={icons}
               classPrefix={classPrefix}
@@ -193,7 +269,7 @@ registerBlockType(metadata.name, {
             <RangeControl
               __next40pxDefaultSize
               __nextHasNoMarginBottom
-              label={__("Font Size (px)")}
+              label={__("Font Size (px)", "jvm-rich-text-icons")}
               value={currentFontSize}
               min={10}
               max={200}
@@ -203,8 +279,25 @@ registerBlockType(metadata.name, {
                 }
               }}
             />
+            <BaseControl
+              __nextHasNoMarginBottom
+              label={__("Icon Color Override", "jvm-rich-text-icons")}
+              className="jvm-richtext-icon-color"
+            >
+              <ColorPalette
+                colors={colorPalette}
+                value={iconColor}
+                onChange={(color) => props.setAttributes({ iconColor: color })}
+                clearable
+              />
+            </BaseControl>
           </PanelBody>
         </InspectorControls>
+        <PatternOverridesControl
+          clientId={props.clientId}
+          attributes={props.attributes}
+          setAttributes={props.setAttributes}
+        />
         <div {...blockProps}>
           {hasLink ? (
             <a
@@ -228,6 +321,9 @@ registerBlockType(metadata.name, {
     let classPrefix = jvm_richtext_icon_settings.base_class;
     let cssClass = classPrefix + " " + props.attributes.icon;
     let cssStyle = { fontSize: props.attributes.fontSize + "px" };
+    if (props.attributes.iconColor) {
+      cssStyle.color = props.attributes.iconColor;
+    }
     const { url, linkTarget, rel } = props.attributes;
 
     const iconElement = (

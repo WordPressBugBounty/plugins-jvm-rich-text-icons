@@ -38,7 +38,7 @@ class IconMap extends Component {
             <ToolbarButton
               icon={"flag"}
               aria-haspopup="true"
-              label={__("Insert Icon", "jvm-richtext-icons")}
+              label={__("Insert Icon", "jvm-rich-text-icons")}
               onClick={this.toggle}
             ></ToolbarButton>
 
@@ -49,7 +49,7 @@ class IconMap extends Component {
                 key="icon-popover"
                 onClick={() => {}}
                 expandOnMobile={false}
-                headerTitle={__("Insert Icon", "jvm-richtext-icons")}
+                headerTitle={__("Insert Icon", "jvm-rich-text-icons")}
                 onClose={() => {
                   onChange(toggleFormat(value, { type: name }));
                 }}
