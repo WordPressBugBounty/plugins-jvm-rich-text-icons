@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
 Tested up to: 7.0
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -85,10 +85,16 @@ Please note that if you are loading a custom icon set with the plugin hook: `jvm
 
 == Changelog ==
 
+= 1.8.1 =
+* Removed the custom "Enable overrides" control that was added in 1.8.0: WordPress now shows its own, native version of this control.
+* Fixed a visual glitch where opening the icon, color, or link popover in the block toolbar could shift the layout of the row the block was in. The popovers did not have an explicit `anchor`, so `Popover` fell back to inserting an empty placeholder `<span>` at the point in the DOM where the block's own markup happened to render, which could be counted as an extra flex item in surrounding layouts. All three popovers are now anchored explicitly to the block.
+* Security fix: the SVG sanitizer removed dangerous tags (`script`, `iframe`, `object`, `embed`, `link`, `style`, `foreignObject`) case-sensitively, since `DOMDocument::getElementsByTagName()` is case-sensitive for XML. An uploaded SVG containing an upper/mixed-case tag like `<SCRIPT>` would survive sanitization and could execute once later parsed by an HTML5 parser (which lowercases tag names), resulting in stored XSS. Forbidden-tag removal is now case-insensitive.
+
 = 1.8.0 =
 * The single icon block now supports WordPress Pattern Overrides (block bindings, WordPress 6.9+). When the block is placed inside a synced pattern, the icon and a new optional color override can be enabled for per-instance customization, so each placement of the pattern can show a different icon or color.
 * Added a new `iconColor` attribute and an "Icon Color Override" control in the block sidebar. This is separate from the existing text color support and is specifically meant to be overridden per pattern instance.
 * Added "Enable overrides" / "Reset override" controls to the block's Advanced panel, since WordPress core only shows its built-in versions of these controls for paragraph, heading, button and image blocks.
+* Fixed a bug where overrides did not apply on the front end: the block is static (its HTML is saved by the JS `save()` function), and WordPress only patches override values into already-saved HTML for attributes with a `source` defined in `block.json`. Added a `render_callback` so the block is rendered fresh from its (already-overridden) attributes on every request, matching the official guidance for custom blocks with unsourced attributes.
 * Fixed a bug where the editor could freeze when overrides were enabled on the single icon block inside a synced pattern, caused by the block re-applying its default attributes on every render.
 * The single icon block's "Replace icon" toolbar control now shows as a text button ("Replace"), matching the convention used by the core Image block's "Replace" button.
 * Fixed JavaScript-side translations for the single icon block (the icon picker, color controls, and pattern override controls were never actually translatable due to a missing `wp_set_script_translations()` call and a text domain typo in several `__()` calls). Block editor strings now translate correctly into Dutch and German.

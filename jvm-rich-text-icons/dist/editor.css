@@ -86,11 +86,6 @@ ul.jvm-richtext-icons-list li .components-button.is-selected {
   margin-top: 16px;
 }
 
-/* Pattern overrides "Enable overrides" name field + button (Advanced panel) */
-.jvm-richtext-icon-overrides > * + * {
-  margin-top: 8px;
-}
-
 /* Icon color toolbar popover */
 .jvm-richtext-icon-color-popover {
   padding: 16px;

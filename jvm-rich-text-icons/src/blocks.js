@@ -1,6 +1,6 @@
 import { __ } from "@wordpress/i18n";
 import { registerFormatType } from "@wordpress/rich-text";
-import { Fragment, useEffect, useState } from "@wordpress/element";
+import { Fragment, useEffect, useRef, useState } from "@wordpress/element";
 import { registerBlockType } from "@wordpress/blocks";
 import {
   InspectorControls,
@@ -133,7 +133,8 @@ registerBlockType(metadata.name, {
       cssStyle.color = props.attributes.iconColor;
     }
 
-    const blockProps = useBlockProps();
+    const blockRef = useRef();
+    const blockProps = useBlockProps({ ref: blockRef });
     const [isLinkPickerOpen, setIsLinkPickerOpen] = useState(false);
     const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
     const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
@@ -203,6 +204,7 @@ registerBlockType(metadata.name, {
         </BlockControls>
         {isLinkPickerOpen && (
           <Popover
+            anchor={blockRef.current}
             placement="bottom"
             onClose={() => setIsLinkPickerOpen(false)}
             focusOnMount="firstElement"
@@ -229,6 +231,7 @@ registerBlockType(metadata.name, {
         )}
         {isIconPickerOpen && (
           <Popover
+            anchor={blockRef.current}
             placement="bottom"
             onClose={() => setIsIconPickerOpen(false)}
             focusOnMount="firstElement"
@@ -244,6 +247,7 @@ registerBlockType(metadata.name, {
         )}
         {isColorPickerOpen && (
           <Popover
+            anchor={blockRef.current}
             placement="bottom"
             onClose={() => setIsColorPickerOpen(false)}
             focusOnMount="firstElement"
@@ -293,11 +297,7 @@ registerBlockType(metadata.name, {
             </BaseControl>
           </PanelBody>
         </InspectorControls>
-        <PatternOverridesControl
-          clientId={props.clientId}
-          attributes={props.attributes}
-          setAttributes={props.setAttributes}
-        />
+        <PatternOverridesControl clientId={props.clientId} attributes={props.attributes} />
         <div {...blockProps}>
           {hasLink ? (
             <a

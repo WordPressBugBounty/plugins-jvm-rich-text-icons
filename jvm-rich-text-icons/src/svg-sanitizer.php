@@ -255,8 +255,15 @@ class JVM_RTI_SVG_Sanitizer
 
     protected function remove_forbidden_tags( \DOMDocument $dom ): void
     {
-        foreach ( $this->forbidden_tags as $tag ) {
-            foreach ( iterator_to_array( $dom->getElementsByTagName( $tag ) ) as $node ) {
+        // getElementsByTagName() is case-sensitive for XML documents, so a
+        // mixed/upper-case tag like <SCRIPT> would not match the lowercase
+        // entries below and would survive sanitization — only to execute
+        // once re-parsed by an HTML5 parser (which lowercases tag names).
+        // Compare lower-cased local names via XPath instead.
+        $forbidden = array_map( 'strtolower', $this->forbidden_tags );
+        $xpath     = new \DOMXPath( $dom );
+        foreach ( iterator_to_array( $xpath->query( '//*' ) ) as $node ) {
+            if ( $node instanceof \DOMElement && in_array( strtolower( $node->localName ), $forbidden, true ) ) {
                 $node->parentNode?->removeChild( $node );
             }
         }
