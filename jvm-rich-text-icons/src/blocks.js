@@ -152,7 +152,7 @@ registerBlockType(metadata.name, {
 
     const iconElement = (
       <i className={cssClass} aria-hidden="true" style={cssStyle}>
-        {" "}
+        {"\u200B"}
       </i>
     );
 
@@ -328,7 +328,7 @@ registerBlockType(metadata.name, {
 
     const iconElement = (
       <i className={cssClass} aria-hidden="true" style={cssStyle}>
-        {" "}
+        {"\u200B"}
       </i>
     );
 

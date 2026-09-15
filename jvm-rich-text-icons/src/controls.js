@@ -2,7 +2,7 @@ import { __ } from "@wordpress/i18n";
 import { Component, Fragment } from "@wordpress/element";
 import { compose } from "@wordpress/compose";
 import { BlockControls } from "@wordpress/block-editor";
-import { toggleFormat, insert, create } from "@wordpress/rich-text";
+import { toggleFormat, insert } from "@wordpress/rich-text";
 import { ToolbarGroup, Popover, ToolbarButton } from "@wordpress/components";
 
 import IconPicker from "./icon-picker";
@@ -58,15 +58,31 @@ class IconMap extends Component {
                   icons={Icons}
                   classPrefix={classPrefix}
                   onSelect={(iconName) => {
-                    let temp = create({
-                      html:
-                        '<i class="' +
-                        classPrefix +
-                        " " +
-                        iconName +
-                        '" aria-hidden="true"> </i>',
-                    });
-                    onChange(insert(value, temp));
+                    // Insert the icon as a zero-width space (U+200B) carrying
+                    // the icon format. A plain space does NOT survive:
+                    // RichText collapses whitespace-only icon content on parse
+                    // (collapseWhiteSpace) and then drops the now-empty format,
+                    // which breaks block validation (e.g. in core/button).
+                    // U+200B is invisible, survives parse + serialize exactly,
+                    // and keeps the <i> element in the saved HTML.
+                    onChange(
+                      insert(value, {
+                        formats: [
+                          [
+                            {
+                              type: name,
+                              attributes: {},
+                              unregisteredAttributes: {
+                                class: classPrefix + " " + iconName,
+                                "aria-hidden": "true",
+                              },
+                            },
+                          ],
+                        ],
+                        replacements: [],
+                        text: "\u200B",
+                      }),
+                    );
                     this.toggle();
                   }}
                 />

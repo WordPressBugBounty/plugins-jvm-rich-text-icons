@@ -3,8 +3,8 @@ Contributors: jorisvanmontfort
 Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
-Tested up to: 7.0
-Stable tag: 1.8.1
+Tested up to: 7.1
+Stable tag: 1.8.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -84,6 +84,13 @@ add_filter( 'jvm_richtext_icons_show_settings', '__return_false');
 Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
 
 == Changelog ==
+
+= 1.8.2 =
+* Fixed block validation errors ("This block contains unexpected or invalid content") for buttons and any other rich text field content containing an icon. The icon placeholder is now a zero-width space (U+200B) instead of a plain space: the block editor collapsed whitespace-only icon content when parsing, dropped the icon, and then generated an empty `save` output. The icon classes are now also preserved through `unregisteredAttributes` instead of raw HTML insertion.
+* Added a one-time content migration that converts existing whitespace-only icon tags (`<i …> </i>`) to the zero-width space variant. It runs automatically (once) on update in batches, and can also be triggered manually with `wp jvm-icons migrate`. Post meta and options are intentionally skipped because values are often PHP-serialized.
+* Fixed the inline SVG frontend replacement so it also matches icons containing a zero-width space (previously only plain spaces matched, leaving empty icons on the front end).
+* The single icon block now saves the same zero-width space content, keeping saved markup and post content in sync.
+* Icon CSS is now loaded exclusively via `enqueue_block_assets`, fixing the "was added to the iframe incorrectly" warning in the block editor.
 
 = 1.8.1 =
 * Removed the custom "Enable overrides" control that was added in 1.8.0: WordPress now shows its own, native version of this control.

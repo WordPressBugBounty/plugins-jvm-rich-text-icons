@@ -27,14 +27,27 @@ class JVM_Richtext_icons
     private function __construct()
     {
         add_filter("block_editor_settings_all", [$this, "block_editor_settings"], 10, 2);
-        add_action("init", [$this, "load_css"]);
-        add_action("enqueue_block_assets", [$this, "load_editor_icon_css"]);
+        // NOTE: icon CSS is loaded exclusively via enqueue_block_assets (which
+        // covers the frontend, the editor canvas AND the editor iframe). Never
+        // enqueue it on init/admin_enqueue_scripts: styles added outside
+        // enqueue_block_assets are copied into the editor iframe incorrectly
+        // ("was added to the iframe incorrectly" warning) and can go missing.
+        add_action("enqueue_block_assets", [$this, "load_css"]);
         add_action("admin_enqueue_scripts", [$this, "load_admin_assets"]);
         add_filter("plugin_action_links", [$this, "plugin_action_links"], 10, 2);
         add_filter("plugin_row_meta", [$this, "plugin_row_meta"], 10, 2);
         add_action("template_redirect", [$this, "maybe_start_inline_svg_buffer"]);
         add_action("admin_notices", [$this, "maybe_show_review_notice"]);
         add_action("wp_ajax_jvm_richtext_dismiss_review", [$this, "dismiss_review_notice"]);
+
+        // One-time content migrations (e.g. space -> U+200B inside icon tags).
+        // Runs on admin_init so it also fires after a plugin update; the
+        // version flag guarantees each migration runs exactly once.
+        add_action("admin_init", [$this, "maybe_run_migrations"]);
+
+        if (defined("WP_CLI") && WP_CLI && class_exists("WP_CLI")) {
+            \WP_CLI::add_command("jvm-icons migrate", [$this, "cli_migrate"]);
+        }
 
         // Allow "icon" and "iconColor" to be overridden per-instance via Pattern
         // Overrides / Block Bindings when this block is placed inside a synced pattern.
@@ -80,7 +93,7 @@ class JVM_Richtext_icons
         }
 
         $icon_html = sprintf(
-            '<i class="%s" aria-hidden="true" style="%s"> </i>',
+            '<i class="%s" aria-hidden="true" style="%s">' . "\u{200B}" . '</i>',
             esc_attr($icon_class),
             esc_attr($style),
         );
@@ -203,34 +216,24 @@ class JVM_Richtext_icons
     }
 
     /**
-     * Enqueue icon CSS in the block editor iframe.
-     * Only runs in admin context to avoid double-loading on the frontend.
-     */
-    public function load_editor_icon_css()
-    {
-        if (is_admin()) {
-            self::load_css();
-        }
-    }
-
-    /**
-     * Enqueue Gutenberg block assets for both frontend + backend.
+     * Enqueue icon CSS on the frontend as well as in the block editor
+     * (canvas + iframe). Runs on enqueue_block_assets only, so the editor
+     * iframe picks the styles up through the supported path.
      */
     public static function load_css()
     {
         $settings = self::get_settings();
         $technology = isset($settings["technology"]) ? $settings["technology"] : "html-css";
 
-        // Base CSS — always loaded regardless of pro override or technology
-        if (!is_admin()) {
-            wp_register_style("jvm-rich-text-icons-svg", false);
-            wp_enqueue_style("jvm-rich-text-icons-svg");
-            $base_css = ".wp-block-jvm-single-icon{line-height:1}";
-            if ($technology === "inline-svg") {
-                $base_css = 'svg.icon{width:1em;height:1em;display:inline-block;vertical-align:-0.125em;fill:currentColor}svg.icon[fill="none"]{fill:none}' . $base_css;
-            }
-            wp_add_inline_style("jvm-rich-text-icons-svg", $base_css);
+        // Base CSS — always loaded (frontend + editor iframe) regardless of
+        // pro override or technology.
+        wp_register_style("jvm-rich-text-icons-svg", false);
+        wp_enqueue_style("jvm-rich-text-icons-svg");
+        $base_css = ".wp-block-jvm-single-icon{line-height:1}";
+        if ($technology === "inline-svg") {
+            $base_css = 'svg.icon{width:1em;height:1em;display:inline-block;vertical-align:-0.125em;fill:currentColor}svg.icon[fill="none"]{fill:none}' . $base_css;
         }
+        wp_add_inline_style("jvm-rich-text-icons-svg", $base_css);
 
         $load_default_css = apply_filters("jvm_richtext_icons_load_default_css", true, $settings);
         if (!$load_default_css) {
@@ -277,6 +280,147 @@ class JVM_Richtext_icons
     }
 
     /**
+     * Content DB version. Bump when adding a new one-time migration to
+     * self::content_migrations().
+     */
+    const CONTENT_DB_VERSION = 1;
+
+    /**
+     * Run pending one-time content migrations (at most one batch per request;
+     * large sites continue on subsequent admin loads). Each migration runs
+     * exactly once thanks to the jvm_rti_content_version option.
+     */
+    public function maybe_run_migrations()
+    {
+        if (!current_user_can("update_plugins")) {
+            return;
+        }
+
+        $done = (int) get_option("jvm_rti_content_version", 0);
+        if ($done >= self::CONTENT_DB_VERSION) {
+            return;
+        }
+
+        $migrations = $this->content_migrations();
+        for ($v = $done + 1; $v <= self::CONTENT_DB_VERSION; $v++) {
+            if (!isset($migrations[$v])) {
+                continue;
+            }
+            $finished = call_user_func($migrations[$v]);
+            if (!$finished) {
+                // Batch not done yet; continue on the next admin request.
+                return;
+            }
+            update_option("jvm_rti_content_version", $v);
+        }
+        delete_option("jvm_rti_migration_offset");
+    }
+
+    /**
+     * Map of content DB version => migration callback.
+     *
+     * @return array<int, callable>
+     */
+    private function content_migrations()
+    {
+        return [
+            // v1: whitespace-only icon content ("<i ...> </i>") is dropped by
+            // the RichText parser (collapseWhiteSpace) which breaks block
+            // validation. Replace it with a zero-width space (U+200B), which
+            // survives parse + serialize exactly and renders invisibly.
+            1 => [$this, "migrate_icon_content_to_zwsp"],
+        ];
+    }
+
+    /**
+     * Replace whitespace-only content of icon <i> tags with U+200B in
+     * post_content (posts, pages, reusable blocks, template parts) and
+     * revisions. Direct $wpdb update on purpose: the change is visually
+     * identical, so post_modified dates and save_post side effects (SEO,
+     * caches, revisions spam) must stay untouched.
+     *
+     * NOTE: postmeta/options are intentionally skipped: values are often
+     * PHP-serialized and naive string replacement would corrupt the length
+     * prefixes. Meta-stored icons keep working on the frontend through the
+     * (backwards compatible) inline-SVG replacement.
+     *
+     * @return bool True when fully finished, false when more batches remain.
+     */
+    public function migrate_icon_content_to_zwsp()
+    {
+        global $wpdb;
+
+        $batch_size = (int) apply_filters("jvm_richtext_icons_migration_batch_size", 500);
+        $offset = (int) get_option("jvm_rti_migration_offset", 0);
+
+        $prefix = self::get_class_prefix();
+        $pattern = '#<i\b([^>]*\bclass="[^"]*\b' . preg_quote($prefix, "#") . '\b[^"]*")([^>]*)>[\s\x{200B}]+</i>#u';
+        $zwsp = "\u{200B}";
+
+        // IDs of posts/revisions whose content mentions an <i> tag.
+        $ids = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE post_content LIKE %s AND post_status NOT IN ('inherit', 'auto-draft', 'trash') ORDER BY ID ASC LIMIT %d OFFSET %d",
+                '%<i%',
+                $batch_size,
+                $offset,
+            )
+        );
+        $rev_ids = $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT ID FROM {$wpdb->posts} WHERE post_type = 'revision' AND post_content LIKE %s ORDER BY ID ASC LIMIT %d OFFSET %d",
+                '%<i%',
+                $batch_size,
+                $offset,
+            )
+        );
+
+        if (empty($ids) && empty($rev_ids)) {
+            return true;
+        }
+
+        foreach (array_merge($ids, $rev_ids) as $id) {
+            $content = $wpdb->get_var($wpdb->prepare("SELECT post_content FROM {$wpdb->posts} WHERE ID = %d", $id));
+            if (!is_string($content) || strpos($content, "<i") === false) {
+                continue;
+            }
+            $new = preg_replace($pattern, '<i$1$2>' . $zwsp . '</i>', $content);
+            if (is_string($new) && $new !== $content) {
+                $wpdb->update($wpdb->posts, ["post_content" => $new], ["ID" => $id], ["%s"], ["%d"]);
+                clean_post_cache($id);
+            }
+        }
+
+        update_option("jvm_rti_migration_offset", $offset + $batch_size, false);
+        return count($ids) < $batch_size && count($rev_ids) < $batch_size;
+    }
+
+    /**
+     * WP-CLI: run pending content migrations manually.
+     * Usage: wp jvm-icons migrate
+     */
+    public function cli_migrate()
+    {
+        $done = (int) get_option("jvm_rti_content_version", 0);
+        if ($done >= self::CONTENT_DB_VERSION) {
+            \WP_CLI::success("Nothing to do (content version {$done}).");
+            return;
+        }
+        delete_option("jvm_rti_migration_offset");
+        $loops = 0;
+        do {
+            $finished = $this->migrate_icon_content_to_zwsp();
+            if (++$loops > 10000) {
+                \WP_CLI::error("Migration did not finish after 10000 batches, aborting.");
+                return;
+            }
+        } while (!$finished);
+        update_option("jvm_rti_content_version", self::CONTENT_DB_VERSION);
+        delete_option("jvm_rti_migration_offset");
+        \WP_CLI::success("Content migration finished (version " . self::CONTENT_DB_VERSION . ").");
+    }
+
+    /**
      * Start output buffering for inline SVG replacement on the frontend.
      */
     public function maybe_start_inline_svg_buffer()
@@ -304,7 +448,10 @@ class JVM_Richtext_icons
         static $svg_cache = [];
 
         $html = preg_replace_callback(
-            '/<i\b([^>]*)\bclass="' . preg_quote($prefix, "/") . ' ([^"]*)"([^>]*)>\s*<\/i>/',
+            // NOTE: icon content may be a plain space (legacy) or a zero-width
+            // space U+200B (current). \s alone does not match U+200B, hence the
+            // explicit \x{200B} alternative with the /u modifier.
+            '/<i\b([^>]*)\bclass="' . preg_quote($prefix, "/") . ' ([^"]*)"([^>]*)>[\s\x{200B}]*<\/i>/u',
             function ($matches) use ($prefix, $svg_dirs, &$svg_cache) {
                 $classes = $matches[2];
                 $extra_attrs = trim($matches[1] . " " . $matches[3]);
