@@ -3,8 +3,8 @@ Contributors: jorisvanmontfort
 Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
-Tested up to: 7.1
-Stable tag: 1.8.2
+Tested up to: 7.2
+Stable tag: 1.8.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -84,6 +84,9 @@ add_filter( 'jvm_richtext_icons_show_settings', '__return_false');
 Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
 
 == Changelog ==
+
+= 1.8.3 =
+* Fixed empty icons in the icon picker when using custom SVG uploads. The icon CSS was only added to the editor canvas and not to the editor page around it, where the icon picker is displayed. Sites using ACF were not affected.
 
 = 1.8.2 =
 * Fixed block validation errors ("This block contains unexpected or invalid content") for buttons and any other rich text field content containing an icon. The icon placeholder is now a zero-width space (U+200B) instead of a plain space: the block editor collapsed whitespace-only icon content when parsing, dropped the icon, and then generated an empty `save` output. The icon classes are now also preserved through `unregisteredAttributes` instead of raw HTML insertion.

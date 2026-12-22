@@ -227,13 +227,11 @@ class JVM_Richtext_icons
 
         // Base CSS — always loaded (frontend + editor iframe) regardless of
         // pro override or technology.
-        wp_register_style("jvm-rich-text-icons-svg", false);
-        wp_enqueue_style("jvm-rich-text-icons-svg");
         $base_css = ".wp-block-jvm-single-icon{line-height:1}";
         if ($technology === "inline-svg") {
             $base_css = 'svg.icon{width:1em;height:1em;display:inline-block;vertical-align:-0.125em;fill:currentColor}svg.icon[fill="none"]{fill:none}' . $base_css;
         }
-        wp_add_inline_style("jvm-rich-text-icons-svg", $base_css);
+        self::add_inline_icon_css($base_css);
 
         $load_default_css = apply_filters("jvm_richtext_icons_load_default_css", true, $settings);
         if (!$load_default_css) {
@@ -248,14 +246,8 @@ class JVM_Richtext_icons
 
         if ($icon_set == "custom-svg") {
             if ($technology !== "inline-svg" || is_admin()) {
-                static $custom_svg_css_loaded = false;
-                if (!$custom_svg_css_loaded) {
-                    $custom_svg_css_loaded = true;
-                    wp_register_style("jvm-rich-text-icons-svg", false);
-                    wp_enqueue_style("jvm-rich-text-icons-svg");
-                    // In admin/editor always load mask-based CSS so <i> tags render correctly
-                    wp_add_inline_style("jvm-rich-text-icons-svg", JVM_Richtext_icons::parse_dynamic_css());
-                }
+                // In admin/editor always load mask-based CSS so <i> tags render correctly
+                self::add_inline_icon_css(self::parse_dynamic_css());
             }
         } else {
             $folder = $icon_set;
@@ -276,6 +268,29 @@ class JVM_Richtext_icons
                     $fontCssFile,
                 );
             }
+        }
+    }
+
+    /**
+     * Enqueue the inline icon stylesheet and add CSS to it, once per
+     * WP_Styles instance.
+     *
+     * The block editor fires enqueue_block_assets twice in one request: for
+     * the canvas iframe (with a temporary WP_Styles instance) and for the
+     * editor page itself, which holds the icon picker. Both need the CSS, so
+     * check the current instance instead of using a static "loaded" flag.
+     *
+     * @param string $css
+     */
+    private static function add_inline_icon_css($css)
+    {
+        $handle = "jvm-rich-text-icons-svg";
+        wp_register_style($handle, false);
+        wp_enqueue_style($handle);
+
+        $added = wp_styles()->get_data($handle, "after");
+        if (!is_array($added) || !in_array($css, $added, true)) {
+            wp_add_inline_style($handle, $css);
         }
     }
 
