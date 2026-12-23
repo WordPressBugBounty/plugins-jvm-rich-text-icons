@@ -108,3 +108,13 @@ ul.jvm-richtext-icons-list li .components-button.is-selected {
   width: 40px;
   height: 40px;
 }
+
+/* Accessibility label toolbar popover */
+.jvm-richtext-icon-label-popover {
+  padding: 16px;
+  width: 280px;
+}
+
+.components-notice.jvm-richtext-icon-label-notice {
+  margin: 0 0 12px;
+}

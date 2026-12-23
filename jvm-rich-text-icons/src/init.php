@@ -84,7 +84,10 @@ class JVM_Richtext_icons
     public function render_single_icon_block($attributes)
     {
         $class_prefix = self::get_class_prefix();
-        $icon_class = trim($class_prefix . " " . ($attributes["icon"] ?? ""));
+        // The icon name must stay the last class, see replace_icons_with_inline_svg().
+        $icon_class = trim($class_prefix . " " . self::get_transform_classes($attributes) . ($attributes["icon"] ?? ""));
+        $label = trim((string) ($attributes["ariaLabel"] ?? ""));
+        $has_link = !empty($attributes["url"]);
         $font_size = isset($attributes["fontSize"]) ? (int) $attributes["fontSize"] : 32;
 
         $style = "font-size:" . $font_size . "px";
@@ -92,19 +95,24 @@ class JVM_Richtext_icons
             $style .= ";color:" . $attributes["iconColor"];
         }
 
+        // In a link the label belongs to the link and the icon itself is decorative.
         $icon_html = sprintf(
-            '<i class="%s" aria-hidden="true" style="%s">' . "\u{200B}" . '</i>',
+            '<i class="%s" %s style="%s">' . "\u{200B}" . '</i>',
             esc_attr($icon_class),
+            $label !== "" && !$has_link ? 'role="img" aria-label="' . esc_attr($label) . '"' : 'aria-hidden="true"',
             esc_attr($style),
         );
 
-        if (!empty($attributes["url"])) {
+        if ($has_link) {
             $link_attrs = 'href="' . esc_url($attributes["url"]) . '"';
             if (!empty($attributes["linkTarget"])) {
                 $link_attrs .= ' target="' . esc_attr($attributes["linkTarget"]) . '"';
             }
             if (!empty($attributes["rel"])) {
                 $link_attrs .= ' rel="' . esc_attr($attributes["rel"]) . '"';
+            }
+            if ($label !== "") {
+                $link_attrs .= ' aria-label="' . esc_attr($label) . '"';
             }
             $inner = "<a " . $link_attrs . ">" . $icon_html . "</a>";
         } else {
@@ -115,7 +123,34 @@ class JVM_Richtext_icons
     }
 
     /**
-     * Expose the Single icon block's "icon" and "iconColor" attributes for
+     * Get the flip and rotate classes of the Single icon block, including a
+     * trailing space. Keep in sync with getTransformClasses() in src/icon-element.js.
+     *
+     * Classes instead of inline styles, because WordPress strips the "rotate"
+     * property for users without the unfiltered_html capability. That would
+     * change the saved HTML and invalidate the block.
+     *
+     * @param array $attributes
+     * @return string
+     */
+    private static function get_transform_classes($attributes)
+    {
+        $classes = "";
+        if (!empty($attributes["flipHorizontal"])) {
+            $classes .= "is-flip-horizontal ";
+        }
+        if (!empty($attributes["flipVertical"])) {
+            $classes .= "is-flip-vertical ";
+        }
+        $rotation = ((int) ($attributes["rotation"] ?? 0) % 360 + 360) % 360;
+        if (in_array($rotation, [90, 180, 270], true)) {
+            $classes .= "is-rotated-" . $rotation . " ";
+        }
+        return $classes;
+    }
+
+    /**
+     * Expose the Single icon block's "icon", "iconColor" and "ariaLabel" attributes for
      * Pattern Overrides (WP 6.9+ block bindings).
      *
      * @param string[] $attributes
@@ -123,7 +158,7 @@ class JVM_Richtext_icons
      */
     public function block_bindings_supported_attributes($attributes)
     {
-        return array_merge($attributes, ["icon", "iconColor"]);
+        return array_merge($attributes, ["icon", "iconColor", "ariaLabel"]);
     }
 
     /**
@@ -201,18 +236,45 @@ class JVM_Richtext_icons
 
             $icons = JVM_Richtext_icons::get_icons();
             $base_class = JVM_Richtext_icons::get_class_prefix();
+            $native = self::get_convertible_icons();
             wp_localize_script(
                 "jvm-rich-text-icons-js",
                 "jvm_richtext_icon_settings", // Array containing dynamic data for a JS Global.
                 [
                     "iconset" => $icons,
                     "base_class" => $base_class,
+                    "native_icons" => (object) $native["icons"],
+                    "native_collection" => $native["collection"],
                     "text" => [
                         "delete_icon" => __("Delete Icon", "jvm-rich-text-icons"),
                     ],
                 ],
             );
         }
+    }
+
+    /**
+     * Icons that can be converted between the Single icon block and the native
+     * Icon block, with the width of the icon in em as shown in this block.
+     *
+     * @return array{collection: string, icons: array<string, float>}
+     */
+    private static function get_convertible_icons()
+    {
+        $font_awesome = JVM_RTI_Font_Awesome::get_native_icons();
+        if ($font_awesome) {
+            return $font_awesome;
+        }
+
+        $settings = self::get_settings();
+        $widths = [];
+        if ($settings["icon_set"] === "custom-svg" && JVM_RTI_Native_Icons::is_supported()) {
+            foreach (JVM_RTI_Native_Icons::get_icons()["icons"] as $name => $icon) {
+                // html-css makes the icon as wide as needed, the others fit it in a square.
+                $widths[$name] = $settings["technology"] === "html-css" ? $icon["ratio"] : min(1, $icon["ratio"]);
+            }
+        }
+        return ["collection" => JVM_RTI_Native_Icons::COLLECTION, "icons" => $widths];
     }
 
     /**
@@ -227,8 +289,15 @@ class JVM_Richtext_icons
 
         // Base CSS — always loaded (frontend + editor iframe) regardless of
         // pro override or technology.
-        $base_css = ".wp-block-jvm-single-icon{line-height:1}";
-        if ($technology === "inline-svg") {
+        $base_css = ".wp-block-jvm-single-icon{line-height:1}"
+            . ".wp-block-jvm-single-icon .is-flip-horizontal{transform:scaleX(-1)}"
+            . ".wp-block-jvm-single-icon .is-flip-vertical{transform:scaleY(-1)}"
+            . ".wp-block-jvm-single-icon .is-flip-horizontal.is-flip-vertical{transform:scale(-1,-1)}"
+            . ".wp-block-jvm-single-icon .is-rotated-90{rotate:90deg}"
+            . ".wp-block-jvm-single-icon .is-rotated-180{rotate:180deg}"
+            . ".wp-block-jvm-single-icon .is-rotated-270{rotate:270deg}";
+        // Also for "webfont": it was always added for Font Awesome sets.
+        if ($technology === "inline-svg" || $technology === "webfont") {
             $base_css = 'svg.icon{width:1em;height:1em;display:inline-block;vertical-align:-0.125em;fill:currentColor}svg.icon[fill="none"]{fill:none}' . $base_css;
         }
         self::add_inline_icon_css($base_css);
@@ -248,15 +317,20 @@ class JVM_Richtext_icons
             if ($technology !== "inline-svg" || is_admin()) {
                 // In admin/editor always load mask-based CSS so <i> tags render correctly
                 self::add_inline_icon_css(self::parse_dynamic_css());
+
+                // The editor shows an <i> where the site has an <svg>. Clipping puts its
+                // baseline at the bottom edge, so both are at the same height.
+                if ($technology === "inline-svg") {
+                    self::add_inline_icon_css("i." . self::get_class_prefix() . "{overflow:hidden;vertical-align:-0.125em}");
+                }
             }
         } else {
-            $folder = $icon_set;
-            if ($icon_set == "default") {
-                $fontCssFile = plugins_url("dist/fa-4.7/font-awesome.min.css", dirname(__FILE__));
-            } elseif ($icon_set == "fa-5") {
-                $fontCssFile = plugins_url("dist/fa-5/css/all.min.css", dirname(__FILE__));
-            } elseif ($icon_set == "fa-6") {
-                $fontCssFile = plugins_url("dist/fa-6/css/all.min.css", dirname(__FILE__));
+            $fontCssFile = JVM_RTI_Font_Awesome::is_font_awesome($icon_set) ? JVM_RTI_Font_Awesome::get_css_url($icon_set) : "";
+
+            // The webfont is enqueued in every mode: JVM_RTI_Font_Awesome removes
+            // it from pages that don't need it.
+            if ($technology === "inline-svg" && JVM_RTI_Font_Awesome::get_active_set()) {
+                self::add_inline_icon_css(JVM_RTI_Font_Awesome::get_inline_css());
             }
 
             // Icon set CSS (font awesome 4.7 is shipped by default).
@@ -456,26 +530,16 @@ class JVM_Richtext_icons
      */
     public function replace_icons_with_inline_svg($html)
     {
-        $prefix = self::get_class_prefix();
         $svg_dirs = apply_filters("jvm_richtext_icons_svg_directories", [
             "default" => self::get_svg_directory(),
         ]);
         static $svg_cache = [];
 
-        $html = preg_replace_callback(
-            // NOTE: icon content may be a plain space (legacy) or a zero-width
-            // space U+200B (current). \s alone does not match U+200B, hence the
-            // explicit \x{200B} alternative with the /u modifier.
-            '/<i\b([^>]*)\bclass="' . preg_quote($prefix, "/") . ' ([^"]*)"([^>]*)>[\s\x{200B}]*<\/i>/u',
-            function ($matches) use ($prefix, $svg_dirs, &$svg_cache) {
-                $classes = $matches[2];
-                $extra_attrs = trim($matches[1] . " " . $matches[3]);
-                // Remove aria-hidden from extra attrs since we add it ourselves
-                $extra_attrs = preg_replace('/\s*aria-hidden="[^"]*"/', "", $extra_attrs);
-                $extra_attrs = trim($extra_attrs);
-
+        $result = preg_replace_callback(
+            self::get_icon_pattern(),
+            function ($matches) use ($svg_dirs, &$svg_cache) {
                 // The last class is the icon name (e.g. "fas fa-location-dot" -> "fa-location-dot")
-                $class_parts = explode(" ", $classes);
+                $class_parts = explode(" ", $matches[2]);
                 $icon_name = end($class_parts);
 
                 if (!isset($svg_cache[$icon_name])) {
@@ -493,20 +557,64 @@ class JVM_Richtext_icons
                     return $matches[0];
                 }
 
-                $svg = $svg_cache[$icon_name];
-                // Add class, aria-hidden and any extra attributes (e.g. style) to the SVG element
-                $attrs = 'class="' . esc_attr($prefix . " " . $classes) . '" aria-hidden="true"';
-                if (!empty($extra_attrs)) {
-                    $attrs .= " " . $extra_attrs;
-                }
-                $svg = preg_replace("/<svg\b/", "<svg " . $attrs, $svg, 1);
-
-                return $svg;
+                return self::build_inline_svg($svg_cache[$icon_name], $matches[2], $matches[1] . " " . $matches[3]);
             },
             $html,
         );
 
-        return $html;
+        // Null if the page is not valid UTF-8. Keep the original page in that case.
+        return $result ?? $html;
+    }
+
+    /**
+     * Pattern for an icon tag. Groups: attributes before the class, classes
+     * after the prefix, attributes after the class.
+     *
+     * NOTE: icon content may be a plain space (legacy) or a zero-width space
+     * U+200B (current). \s alone does not match U+200B, hence the explicit
+     * \x{200B} alternative with the /u modifier.
+     *
+     * @return string
+     */
+    public static function get_icon_pattern()
+    {
+        return '/<i\b([^>]*)\bclass="' . preg_quote(self::get_class_prefix(), "/") . ' ([^"]*)"([^>]*)>[\s\x{200B}]*<\/i>/u';
+    }
+
+    /**
+     * Give an SVG the classes and attributes of the icon tag it replaces.
+     *
+     * @param string $svg
+     * @param string $classes     Classes of the icon tag, without the prefix.
+     * @param string $extra_attrs Other attributes of the icon tag.
+     * @return string
+     */
+    public static function build_inline_svg($svg, $classes, $extra_attrs)
+    {
+        // Remove aria-hidden from extra attrs since we add it ourselves
+        $extra_attrs = trim(preg_replace('/\s*aria-hidden="[^"]*"/', "", $extra_attrs));
+
+        // Add class, aria-hidden and any extra attributes (e.g. style) to the SVG element
+        $attrs = 'class="' . esc_attr(self::get_class_prefix() . " " . $classes) . '"';
+        $has_label = strpos($extra_attrs, "aria-label=") !== false;
+        if (!$has_label) {
+            $attrs .= ' aria-hidden="true"';
+        }
+        if ($extra_attrs !== "") {
+            $attrs .= " " . $extra_attrs;
+        }
+
+        // A callback, because a label can contain "$1" or a backslash.
+        return preg_replace_callback(
+            "/<svg\b([^>]*)/",
+            function ($tag) use ($attrs, $has_label) {
+                // The SVG file must not hide or rename a labelled icon.
+                $own = $has_label ? preg_replace('/\s(?:aria-[a-z]+|role)=(?:"[^"]*"|\'[^\']*\')/', "", $tag[1]) : $tag[1];
+                return "<svg " . $attrs . $own;
+            },
+            $svg,
+            1,
+        );
     }
 
     /**
@@ -642,6 +750,16 @@ class JVM_Richtext_icons
         }
 
         if (!isset($settings["technology"])) {
+            $settings["technology"] = "inline-svg";
+        }
+
+        // Before version 2.0 this setting was hidden and ignored for Font Awesome,
+        // so sites keep the webfont until someone chooses something else.
+        if (JVM_RTI_Font_Awesome::is_font_awesome($settings["icon_set"])) {
+            if (empty($settings["fa_technology_chosen"])) {
+                $settings["technology"] = "webfont";
+            }
+        } elseif ($settings["technology"] === "webfont") {
             $settings["technology"] = "inline-svg";
         }
 

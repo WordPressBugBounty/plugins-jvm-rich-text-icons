@@ -248,11 +248,11 @@ msgstr "Überschreibungen"
 
 #: src/pattern-overrides-control.js:78
 msgid "This icon and its color can be changed in each instance of this pattern."
-msgstr "Dieses Symbol und seine Farbe können in jeder Instanz dieses Musters geändert werden."
+msgstr "Dieses Icon und seine Farbe können in jeder Instanz dieses Musters geändert werden."
 
 #: src/pattern-overrides-control.js:82
 msgid "Allow this icon and its color to be changed per pattern instance."
-msgstr "Es soll möglich sein, dieses Symbol und seine Farbe für jede Musterinstanz individuell anzupassen."
+msgstr "Es soll möglich sein, dieses Icon und seine Farbe für jede Musterinstanz individuell anzupassen."
 
 #: src/pattern-overrides-control.js:94
 msgid "Disable overrides"
@@ -268,17 +268,17 @@ msgstr "Überschreibungen aktivieren"
 
 #: src/icon-picker.js:25
 msgid "Search"
-msgstr "Suche"
+msgstr "Suchen"
 
 #: src/icon-picker.js:49
 msgid "No icons found."
-msgstr "Es wurden keine Symbole gefunden."
+msgstr "Es wurden keine Icons gefunden."
 
 #: src/blocks.js:61
 #: src/controls.js:41
 #: src/controls.js:52
 msgid "Insert Icon"
-msgstr "Symbol einfügen"
+msgstr "Icon einfügen"
 
 #: src/blocks.js:168
 msgid "Replace"
@@ -286,11 +286,11 @@ msgstr "Ersetzen"
 
 #: src/blocks.js:169
 msgid "Replace icon"
-msgstr "Symbol ersetzen"
+msgstr "Icon ersetzen"
 
 #: src/blocks.js:175
 msgid "Icon color"
-msgstr "Farbe des Symbols"
+msgstr "Icon-Farbe"
 
 #: src/blocks.js:185
 msgid "Remove link"
@@ -302,7 +302,7 @@ msgstr "Link hinzufügen"
 
 #: src/blocks.js:262
 msgid "Icon"
-msgstr "Symbol"
+msgstr "Icon"
 
 #: src/blocks.js:272
 msgid "Font Size (px)"
@@ -310,7 +310,7 @@ msgstr "Schriftgröße (px)"
 
 #: src/blocks.js:284
 msgid "Icon Color Override"
-msgstr "Farbe der Symbole überschreiben"
+msgstr "Icon-Farbe überschreiben"
 
 #: src/init.php:86
 msgid "Donate to Support"
@@ -351,3 +351,63 @@ msgstr "Das Icon enthält weiße Formen, die anscheinend als Masken verwendet we
 #: src/svg-sanitizer.php:420
 msgid "Icon contains white-filled elements. These have been left as-is — verify the icon renders correctly."
 msgstr "Das Icon enthält weiß gefüllte Elemente. Diese wurden unverändert belassen — prüfen Sie, ob das Icon korrekt dargestellt wird."
+
+#: src/blocks.js
+msgid "Describe where the link goes."
+msgstr "Beschreibe, wohin der Link führt."
+
+#: src/blocks.js
+msgid "This link has no name for screen readers. Enter a label that describes where the link goes."
+msgstr "Dieser Link hat keinen Namen für Screenreader. Gib eine Beschriftung ein, die beschreibt, wohin der Link führt."
+
+#: src/blocks.js
+msgid "Briefly describe the icon to help screen reader users. Leave blank for decorative icons."
+msgstr "Beschreibe das Icon kurz, um Benutzern von Screenreadern zu helfen. Bei dekorativen Icons leer lassen."
+
+#: src/blocks.js
+msgid "Label"
+msgstr "Beschriftung"
+
+#: src/blocks.js
+msgid "Flip horizontal"
+msgstr "Horizontal spiegeln"
+
+#: src/blocks.js
+msgid "Flip vertical"
+msgstr "Vertikal spiegeln"
+
+#: src/blocks.js
+msgid "Rotate"
+msgstr "Drehen"
+
+#: views/icon-list.php
+msgid "These icons work everywhere in this plugin, but are not available in the WordPress Icon block because they use SVG features it does not support, such as masks or gradients: %s"
+msgstr "Diese Icons funktionieren überall in diesem Plugin, sind aber im Icon-Block von WordPress nicht verfügbar, weil sie SVG-Funktionen verwenden, die dieser nicht unterstützt, zum Beispiel Masken oder Verläufe: %s"
+
+#: src/blocks.js
+msgctxt "block title"
+msgid "Single icon"
+msgstr "Einzelnes Icon"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Icon"
+msgstr "Icon"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Symbol"
+msgstr "Symbol"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Pictogram"
+msgstr "Piktogramm"
+
+#: src/settings.php
+msgid "Webfont (Font Awesome only)"
+msgstr "Webfont (nur Font Awesome)"
+
+#: src/settings.php
+msgid "Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX."
+msgstr "Inline SVG ist am schnellsten: Nur die Icons auf der Seite werden geladen. Wähle Webfont, wenn dein Theme oder andere Inhalte die Font-Awesome-Schrift benötigen, zum Beispiel für Icons, die später per AJAX geladen werden."

@@ -287,6 +287,7 @@ class JVM_Richtext_icons_settings {
 
         if ($done) {
             delete_transient('jvm_rti_css_v1');
+            JVM_RTI_Native_Icons::flush();
         }
 
         wp_send_json([
@@ -414,7 +415,12 @@ class JVM_Richtext_icons_settings {
                 $checked = $this->options['technology'] == 'html-css-after' ? ' selected' : '';
                 echo '<option value="html-css-after"'.$checked.'>'.__('HTML + CSS ::after pseudo-element', 'jvm-rich-text-icons').'</option>';
 
+                $checked = $this->options['technology'] == 'webfont' ? ' selected' : '';
+                $is_fa = JVM_RTI_Font_Awesome::is_font_awesome($this->options['icon_set']);
+                echo '<option value="webfont"'.$checked.($is_fa ? '' : ' disabled hidden').'>'.__('Webfont (Font Awesome only)', 'jvm-rich-text-icons').'</option>';
+
                 echo '</select>';
+                echo '<p class="description jvm-rti-webfont-description"'.($is_fa ? '' : ' style="display:none"').'>'.__('Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX.', 'jvm-rich-text-icons').'</p>';
             },
             'jvm-rich-text-icons', // Page
             'general', // Section
@@ -446,9 +452,11 @@ class JVM_Richtext_icons_settings {
                 $sanitized['icon_set'] = $input['icon_set'];
             }
 
-            $valid_technologies = ['html-css', 'html-css-before', 'html-css-after', 'inline-svg'];
+            $valid_technologies = ['html-css', 'html-css-before', 'html-css-after', 'inline-svg', 'webfont'];
             if (isset($input['technology']) && in_array($input['technology'], $valid_technologies, true)) {
                 $sanitized['technology'] = $input['technology'];
+                // See JVM_Richtext_icons::get_settings().
+                $sanitized['fa_technology_chosen'] = true;
             }
         }
 

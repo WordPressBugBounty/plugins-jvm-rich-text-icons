@@ -1,4 +1,17 @@
 (function ($) {
+  // The webfont can only be used with Font Awesome.
+  var $technology = $('select[name="jvm-rich-text-icons[technology]"]');
+  $("#jvm-rich-text-icons_icon_set").on("change", function () {
+    var isFontAwesome = ["default", "fa-5", "fa-6"].indexOf(this.value) !== -1;
+    $technology
+      .find('option[value="webfont"]')
+      .prop({ disabled: !isFontAwesome, hidden: !isFontAwesome });
+    if (!isFontAwesome && ($technology.val() || "webfont") === "webfont") {
+      $technology.val("inline-svg");
+    }
+    $(".jvm-rti-webfont-description").toggle(isFontAwesome);
+  });
+
   // Show uploader?
   $("#add_icon_btn, #jvm-rich-text-icons_custom_icon_uploader .close").on(
     "click",

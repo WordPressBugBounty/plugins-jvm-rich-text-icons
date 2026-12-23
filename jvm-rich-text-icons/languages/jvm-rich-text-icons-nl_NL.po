@@ -248,11 +248,11 @@ msgstr "Overschrijvingen"
 
 #: src/pattern-overrides-control.js:78
 msgid "This icon and its color can be changed in each instance of this pattern."
-msgstr "Dit pictogram en de kleur ervan kunnen in elk exemplaar van dit patroon worden aangepast."
+msgstr "Dit icoon en de kleur ervan kunnen in elk exemplaar van dit patroon worden aangepast."
 
 #: src/pattern-overrides-control.js:82
 msgid "Allow this icon and its color to be changed per pattern instance."
-msgstr "Maak het mogelijk om dit pictogram en de kleur ervan per patroonexemplaar aan te passen."
+msgstr "Maak het mogelijk om dit icoon en de kleur ervan per patroonexemplaar aan te passen."
 
 #: src/pattern-overrides-control.js:94
 msgid "Disable overrides"
@@ -272,13 +272,13 @@ msgstr "Zoeken"
 
 #: src/icon-picker.js:49
 msgid "No icons found."
-msgstr "Er zijn geen pictogrammen gevonden."
+msgstr "Er zijn geen iconen gevonden."
 
 #: src/blocks.js:61
 #: src/controls.js:41
 #: src/controls.js:52
 msgid "Insert Icon"
-msgstr "Pictogram invoegen"
+msgstr "Icoon invoegen"
 
 #: src/blocks.js:168
 msgid "Replace"
@@ -286,11 +286,11 @@ msgstr "Vervangen"
 
 #: src/blocks.js:169
 msgid "Replace icon"
-msgstr "Pictogram vervangen"
+msgstr "Icoon vervangen"
 
 #: src/blocks.js:175
 msgid "Icon color"
-msgstr "Kleur van het pictogram"
+msgstr "Icoon kleur"
 
 #: src/blocks.js:185
 msgid "Remove link"
@@ -302,15 +302,15 @@ msgstr "Link toevoegen"
 
 #: src/blocks.js:262
 msgid "Icon"
-msgstr "Pictogram"
+msgstr "Icoon"
 
 #: src/blocks.js:272
 msgid "Font Size (px)"
-msgstr "Lettergrootte (px)"
+msgstr "Lettertypegrootte (px)"
 
 #: src/blocks.js:284
 msgid "Icon Color Override"
-msgstr "Kleur van pictogram overschrijven"
+msgstr "Icoon kleur overschrijven"
 
 #: src/init.php:86
 msgid "Donate to Support"
@@ -351,3 +351,63 @@ msgstr "Icoon bevat witte vormen die als maskers lijken te worden gebruikt. Over
 #: src/svg-sanitizer.php:420
 msgid "Icon contains white-filled elements. These have been left as-is — verify the icon renders correctly."
 msgstr "Icoon bevat witgevulde elementen. Deze zijn ongewijzigd gelaten - controleer of het icoon correct wordt weergegeven."
+
+#: src/blocks.js
+msgid "Describe where the link goes."
+msgstr "Beschrijf waar de link naartoe gaat."
+
+#: src/blocks.js
+msgid "This link has no name for screen readers. Enter a label that describes where the link goes."
+msgstr "Deze link heeft geen naam voor schermlezers. Vul een label in dat beschrijft waar de link naartoe gaat."
+
+#: src/blocks.js
+msgid "Briefly describe the icon to help screen reader users. Leave blank for decorative icons."
+msgstr "Beschrijf het icoon kort om schermlezergebruikers te helpen. Laat leeg voor decoratieve iconen."
+
+#: src/blocks.js
+msgid "Label"
+msgstr "Label"
+
+#: src/blocks.js
+msgid "Flip horizontal"
+msgstr "Horizontaal spiegelen"
+
+#: src/blocks.js
+msgid "Flip vertical"
+msgstr "Verticaal spiegelen"
+
+#: src/blocks.js
+msgid "Rotate"
+msgstr "Roteren"
+
+#: views/icon-list.php
+msgid "These icons work everywhere in this plugin, but are not available in the WordPress Icon block because they use SVG features it does not support, such as masks or gradients: %s"
+msgstr "Deze iconen werken overal in deze plugin, maar zijn niet beschikbaar in het Icoon-blok van WordPress omdat ze SVG-functies gebruiken die dat blok niet ondersteunt, zoals maskers of verlopen: %s"
+
+#: src/blocks.js
+msgctxt "block title"
+msgid "Single icon"
+msgstr "Los icoon"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Icon"
+msgstr "Icoon"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Symbol"
+msgstr "Symbool"
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Pictogram"
+msgstr "Pictogram"
+
+#: src/settings.php
+msgid "Webfont (Font Awesome only)"
+msgstr "Webfont (alleen Font Awesome)"
+
+#: src/settings.php
+msgid "Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX."
+msgstr "Inline SVG is het snelst: alleen de iconen op de pagina worden geladen. Kies Webfont als je thema of andere content het Font Awesome-lettertype nodig heeft, bijvoorbeeld voor iconen die later met AJAX worden geladen."

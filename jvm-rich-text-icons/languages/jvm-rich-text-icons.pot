@@ -350,3 +350,63 @@ msgstr ""
 #: src/svg-sanitizer.php:420
 msgid "Icon contains white-filled elements. These have been left as-is — verify the icon renders correctly."
 msgstr ""
+
+#: src/blocks.js
+msgid "Describe where the link goes."
+msgstr ""
+
+#: src/blocks.js
+msgid "This link has no name for screen readers. Enter a label that describes where the link goes."
+msgstr ""
+
+#: src/blocks.js
+msgid "Briefly describe the icon to help screen reader users. Leave blank for decorative icons."
+msgstr ""
+
+#: src/blocks.js
+msgid "Label"
+msgstr ""
+
+#: src/blocks.js
+msgid "Flip horizontal"
+msgstr ""
+
+#: src/blocks.js
+msgid "Flip vertical"
+msgstr ""
+
+#: src/blocks.js
+msgid "Rotate"
+msgstr ""
+
+#: views/icon-list.php
+msgid "These icons work everywhere in this plugin, but are not available in the WordPress Icon block because they use SVG features it does not support, such as masks or gradients: %s"
+msgstr ""
+
+#: src/blocks.js
+msgctxt "block title"
+msgid "Single icon"
+msgstr ""
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Icon"
+msgstr ""
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Symbol"
+msgstr ""
+
+#: src/blocks.js
+msgctxt "block keyword"
+msgid "Pictogram"
+msgstr ""
+
+#: src/settings.php
+msgid "Webfont (Font Awesome only)"
+msgstr ""
+
+#: src/settings.php
+msgid "Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX."
+msgstr ""

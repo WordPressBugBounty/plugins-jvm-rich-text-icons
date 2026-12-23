@@ -3,9 +3,10 @@
   "apiVersion": 3,
   "name": "jvm/single-icon",
   "title": "Single icon",
+  "textdomain": "jvm-rich-text-icons",
   "icon": "flag",
   "category": "common",
-  "keywords": ["Icon"],
+  "keywords": ["Icon", "Symbol", "Pictogram"],
   "supports": {
     "color": {
       "text": true,
@@ -54,6 +55,21 @@
     },
     "iconColor": {
       "type": "string"
+    },
+    "ariaLabel": {
+      "type": "string"
+    },
+    "flipHorizontal": {
+      "type": "boolean",
+      "default": false
+    },
+    "flipVertical": {
+      "type": "boolean",
+      "default": false
+    },
+    "rotation": {
+      "type": "number",
+      "default": 0
     }
   }
 }

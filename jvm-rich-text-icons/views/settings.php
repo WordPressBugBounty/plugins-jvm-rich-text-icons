@@ -22,7 +22,7 @@ $base_url = admin_url( 'options-general.php?page=jvm-rich-text-icons' );
 
     <?php if ( $current_tab === 'icon-set' ) : ?>
 
-        <?php if ( in_array( $settings['icon_set'], [ 'default', 'fa-5', 'fa-6' ], true ) ) : ?>
+        <?php if ( JVM_RTI_Font_Awesome::is_font_awesome( $settings['icon_set'] ) && ! JVM_RTI_Font_Awesome::get_active_set() ) : // A hook replaces the webfont or icon list. ?>
             <style>.form-table tr.jvm-rti-technology-row { display: none; }</style>
         <?php endif; ?>
 

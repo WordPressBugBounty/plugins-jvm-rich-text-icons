@@ -4,42 +4,61 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
 Tested up to: 7.2
-Stable tag: 1.8.3
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
 
-Insert icons anywhere in your content — inline in text, headings, buttons, or as a standalone block.
+Add your own SVG icons and Font Awesome to the WordPress icon library, and insert icons inline in text, headings and buttons.
 
 == Description ==
 
+**Upload your SVG icons once and use them everywhere: in the icon library of the native WordPress Icon block (WordPress 7.2+) and inline in your text.**
+
 Add icons to any rich text field in the WordPress block editor. Insert icons inline in paragraphs, headings, lists, buttons, or use the dedicated single icon block.
+
+= Your own icons in the WordPress icon library =
+
+WordPress has its own Icon block with an icon library, but no way to upload icons to it. Since 2.0 this plugin adds that, without any code:
+
+* **Your own SVG icons** - Icons you upload in the plugin settings appear in the icon library as the "JVM Rich Text Icons" collection.
+* **Font Awesome** - Or select Font Awesome 4.7, 5 or 6 in the settings, and that version appears in the icon library, searchable by name.
+* **Convert both ways** - Turn a single icon block of this plugin into a native Icon block and back. Size, colors, flip, rotation and label are kept. Icons with a link stay as they are, because the native block has no links.
+* **Inline icons too** - The native Icon block is always a separate block. With this plugin you can also use the same icons inside text, headings, lists and buttons.
+
+The icon library and the conversion require WordPress 7.2 or higher. Inline icons and the single icon block also work on older versions.
 
 = Features =
 
 * **Icon picker** - Select icons from a searchable popup in the block editor toolbar.
-* **Font Awesome included** - Ships with Font Awesome 4.7, 5.x and 6.x. Choose your preferred version from the settings.
-* **Custom SVG icon set** - Upload your own SVG icons via a drag & drop uploader in the plugin settings. This is the recommended approach for the best performance.
-* **Single icon block** - A dedicated block with font size, color, alignment and spacing options. Supports Pattern Overrides (WordPress 6.9+), so the icon and its color can be customized per instance when the block is used inside a synced pattern.
+* **Font Awesome included** - Ships with Font Awesome 4.7, 5.x and 6.x. Choose your preferred version from the settings, and show the icons as SVG or with the webfont.
+* **Custom SVG icon set** - Upload your own SVG icons via a drag & drop uploader in the plugin settings.
+* **Single icon block** - A dedicated block with font size, color, alignment, spacing, flip and rotate options, a link and an accessibility label. Supports Pattern Overrides (WordPress 6.9+), so the icon and its color can be customized per instance when the block is used inside a synced pattern.
 * **ACF integration** - Adds a "JVM Icon" field type for Advanced Custom Fields.
 
 [See it in action](https://nl.wordpress.org/plugins/jvm-rich-text-icons/?preview=1)
 
 = How it works =
 
-Pick an icon from the toolbar while editing any rich text field. The plugin inserts a small HTML tag that gets styled by the chosen icon set.
+Pick an icon from the toolbar while editing any rich text field. The plugin inserts a small HTML tag, which is shown as an icon from the chosen icon set.
 
-= Why use a custom SVG icon set? =
+= Why inline SVG? =
 
-When you use a custom SVG icon set, the plugin defaults to **inline SVG rendering**. This is a great choice for performance! Google PageSpeed Insights will thank you.
+Your own SVG icons and, on new installs, Font Awesome are shown with **inline SVG rendering**. This is a great choice for performance! Google PageSpeed Insights will thank you.
 
 * **Better page speed** - No render-blocking CSS or font files to download. Icons are part of the HTML itself.
-* **Only loads what you use** - Unlike Font Awesome which loads CSS for hundreds of icons, inline SVG only includes the icons that are actually on the page.
+* **Only loads what you use** - The Font Awesome webfont comes with CSS for hundreds of icons. Inline SVG only includes the icons that are actually on the page.
 * **No external requests** - Everything is served inline, so there are no extra HTTP requests for font or CSS files.
 * **Inherits text color** - Icons automatically use the surrounding text color, no extra CSS needed.
 * **Fully reversible** - The stored content in the database is not modified. You can switch between render technologies at any time from the plugin settings if you want to.
 
-Alternative render technologies (CSS masks, ::before / ::after pseudo-elements) are also available for custom SVG icons if your use case requires it.
+Alternative render technologies (CSS masks, ::before / ::after pseudo-elements) are also available if your use case requires it.
+
+= Font Awesome: SVG or webfont? =
+
+Sites that used Font Awesome before version 2.0 keep using the webfont. Go to Settings > JVM Rich Text Icons and set the render technology to Inline SVG to switch. If a page contains Font Awesome icons that were not added with this plugin, the webfont is still loaded on that page.
+
+Keep the webfont if your theme's stylesheet uses the Font Awesome font from this plugin, or if icons are loaded later with AJAX.
 
 = For developers =
 
@@ -67,6 +86,10 @@ To disable the default CSS file entirely:
 add_filter( 'jvm_richtext_icons_css_file', '__return_false');
 `
 
+Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
+
+If you use one of these hooks for your own webfont or icon list, your icons are never replaced by SVG and the render technology setting is hidden.
+
 **Change the icon class prefix**
 
 `
@@ -81,9 +104,34 @@ add_filter( 'jvm_richtext_icons_base_class', function() {
 add_filter( 'jvm_richtext_icons_show_settings', '__return_false');
 `
 
-Please note that if you are loading a custom icon set with the plugin hook: `jvm_richtext_icons_css_file`, you should make sure the plugin is not set to My SVG uploads as this setting does not load any CSS file.
+**Keep the plugin's icons out of the native WordPress Icon block**
+
+`
+add_filter( 'jvm_richtext_icons_register_native_icons', '__return_false');
+`
+
+== Screenshots ==
+
+1. Your own SVG icons in the icon library of the native WordPress Icon block (WordPress 7.2+).
+2. Insert an icon anywhere in your text from the block toolbar.
+3. The single icon block, with flip, rotate, color, link and label options.
+4. Upload your own SVG icons, or choose Font Awesome, in the plugin settings.
+5. The result: icons in text, buttons and columns, in the colors of your theme or a color you choose.
 
 == Changelog ==
+
+= 2.0.0 =
+* New: your uploaded SVG icons are now in the icon library of the native WordPress Icon block, as the "JVM Rich Text Icons" collection. Requires WordPress 7.2 or higher. Icons using SVG features the native block does not support, such as masks or gradients, are listed on the settings page.
+* New: if you use Font Awesome, the selected version is in the icon library too (WordPress 7.2+).
+* New: convert the single icon block to the native Icon block and back (WordPress 7.2+, icons without a link).
+* Font Awesome 4.7, 5 and 6 can now be shown as SVG, with the same render technologies as your own uploads. Only the icons on the page are loaded, and the webfont is left out of pages that do not need it.
+* Existing sites keep using the webfont until you choose another render technology in the settings. New installs use inline SVG. Sites that load their own webfont or icon list with a hook are not affected.
+* Added an accessibility label to the single icon block. For an icon with a link, the label describes the link: until now screen readers had no name for these links. The editor shows a warning if a link has no label. The label can be overridden per pattern instance.
+* Added flip and rotate controls to the single icon block.
+* Added the `jvm_richtext_icons_register_native_icons` filter to keep the plugin's icons out of the native Icon block.
+* The name and search keywords of the single icon block are now translated (Dutch and German).
+* Fixed an empty page if inline SVG is used and the page contains invalid UTF-8 characters.
+* Fixed uploaded icons being displayed slightly higher in the editor than on the site if inline SVG is used.
 
 = 1.8.3 =
 * Fixed empty icons in the icon picker when using custom SVG uploads. The icon CSS was only added to the editor canvas and not to the editor page around it, where the icon picker is displayed. Sites using ACF were not affected.
@@ -127,8 +175,8 @@ Please note that if you are loading a custom icon set with the plugin hook: `jvm
 Bug fix: font color for inline SVG icons broke in version 1.6.5.
 
 = 1.6.5 =
-* Added SVG security sanitizer: uploaded SVG files are now scanned for XSS vectors (scripts, event handlers, external references, forbidden tags) before being stored. The sanitizer runs automatically on every upload. When JVM Rich Text Icons Pro is active, the pro sanitizer (which also normalizes colors and viewBox) runs instead.
-* Added filter hook `jvm_richtext_icons_process_uploaded_svg` that fires after an SVG is uploaded. Third-party plugins (such as JVM Rich Text Icons Pro) can use this hook to sanitize or transform the SVG content before it is stored. The filter receives the current result (`null` by default), the raw SVG content, and the absolute file path. Return a clean SVG string to replace the file, or a `WP_Error` to reject the upload and remove the file.
+* Added SVG security sanitizer: uploaded SVG files are now scanned for XSS vectors (scripts, event handlers, external references, forbidden tags) before being stored. The sanitizer runs automatically on every upload.
+* Added filter hook `jvm_richtext_icons_process_uploaded_svg` that fires after an SVG is uploaded. Other plugins can use this hook to sanitize or transform the SVG content before it is stored. The filter receives the current result (`null` by default), the raw SVG content, and the absolute file path. Return a clean SVG string to replace the file, or a `WP_Error` to reject the upload and remove the file.
 * Updated the "Remove link" icon in the single icon block toolbar.
 
 = 1.6.4 =
@@ -157,11 +205,10 @@ Bug fix: font color for inline SVG icons broke in version 1.6.5.
 * Added `load_plugin_textdomain()` for translation support.
 * Fixed Text Domain header mismatch (was `jvm-richtext-icons`, now matches code: `jvm-rich-text-icons`).
 * Centralized CSS renderer for custom SVG icons. Replaces three separate view files with a single renderer class that supports all render technologies (inline-svg, html-css, html-css-before, html-css-after).
-* Icons JSON parser supports a new pro/extended format alongside the existing flat array and Fontello formats.
-* More preparation for (Pro) future features.
+* Icons JSON parser supports a new extended format alongside the existing flat array and Fontello formats.
 
 = 1.5.1 =
-* Added extensibility hooks for pro plugin support: `jvm_richtext_icons_svg_directories`, `jvm_richtext_icons_use_inline_svg`, `jvm_richtext_icons_available_icon_sets`, `jvm_richtext_icons_valid_icon_sets`, `jvm_richtext_icons_load_default_css`.
+* Added extensibility hooks for other plugins: `jvm_richtext_icons_svg_directories`, `jvm_richtext_icons_use_inline_svg`, `jvm_richtext_icons_available_icon_sets`, `jvm_richtext_icons_valid_icon_sets`, `jvm_richtext_icons_load_default_css`.
 * Added action hooks on the settings page: `jvm_richtext_icons_settings_after_form` and `jvm_richtext_icons_settings_after_icons`.
 * The icon set dropdown is now dynamically generated and filterable instead of hardcoded.
 * Fixed "Font Awsome" typo to "Font Awesome" in the settings dropdown.
@@ -297,3 +344,8 @@ Php error fix for some php versions on plugin activation.
 
 = 1.0.0 =
 Initial release
+
+== Upgrade Notice ==
+
+= 2.0.0 =
+Your own SVG icons and Font Awesome are now in the icon library of the native WordPress Icon block (WordPress 7.2+). Font Awesome can be shown as SVG; existing sites keep the webfont until you change it in the settings.

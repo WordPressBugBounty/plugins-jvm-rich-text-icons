@@ -21,6 +21,15 @@ $files = JVM_Richtext_icons::get_svg_file_list();
     }
 ?>
 </div>
+<?php
+$skipped = JVM_RTI_Native_Icons::is_supported() ? JVM_RTI_Native_Icons::get_icons()['skipped'] : [];
+if ($skipped) {
+    echo '<p class="description">';
+    /* translators: %s: comma-separated list of icon names. */
+    echo esc_html(sprintf(__('These icons work everywhere in this plugin, but are not available in the WordPress Icon block because they use SVG features it does not support, such as masks or gradients: %s', 'jvm-rich-text-icons'), implode(', ', $skipped)));
+    echo '</p>';
+}
+?>
 <div id="icon-dialog" >
     <div style="font-size:72px;text-align:center;">
         <span id="icon-dialog-preview" aria-hidden="true"></span>

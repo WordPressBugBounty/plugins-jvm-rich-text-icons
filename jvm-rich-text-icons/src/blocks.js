@@ -1,4 +1,4 @@
-import { __ } from "@wordpress/i18n";
+import { __, _x } from "@wordpress/i18n";
 import { registerFormatType } from "@wordpress/rich-text";
 import { Fragment, useEffect, useRef, useState } from "@wordpress/element";
 import { registerBlockType } from "@wordpress/blocks";
@@ -7,6 +7,7 @@ import {
   BlockControls,
   useBlockProps,
   useSettings,
+  useBlockEditingMode,
   __experimentalLinkControl as LinkControl,
 } from "@wordpress/block-editor";
 import {
@@ -17,39 +18,59 @@ import {
   Popover,
   ColorPalette,
   BaseControl,
+  Notice,
+  TextControl,
 } from "@wordpress/components";
 
-const linkIcon = (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    width="24"
-    height="24"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d="M15.6 7.2H14v1.5h1.6c2 0 3.7 1.7 3.7 3.7s-1.7 3.7-3.7 3.7H14v1.5h1.6c2.8 0 5.2-2.3 5.2-5.2 0-2.9-2.3-5.2-5.2-5.2zm-7.2 0H10v1.5H8.4c-2 0-3.7 1.7-3.7 3.7s1.7 3.7 3.7 3.7H10v1.5H8.4C5.6 17.6 3.2 15.3 3.2 12.4c0-2.9 2.3-5.2 5.2-5.2zM8 11.5h8V13H8z" />
-  </svg>
-);
-
-const linkOffIcon = (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    width="24"
-    height="24"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path d="M17.031 4.703 15.576 4l-1.56 3H14v.03l-2.324 4.47H9.5V13h1.396l-1.502 2.889h-.95a3.694 3.694 0 0 1 0-7.389H10V7H8.444a5.194 5.194 0 1 0 0 10.389h.17L7.5 19.53l1.416.719L15.049 8.5h.507a3.694 3.694 0 0 1 0 7.39H14v1.5h1.556a5.194 5.194 0 0 0 .273-10.383l1.202-2.304Z" />
-  </svg>
-);
 import domReady from "@wordpress/dom-ready";
 
 import IconMap from "./controls";
 import IconPicker from "./icon-picker";
 import PatternOverridesControl from "./pattern-overrides-control";
+import getIconElement from "./icon-element";
+import transforms from "./transforms";
 import metadata from "./block.json";
+
+/**
+ * Toolbar icons, identical to those of WordPress 7.2 so that this block matches
+ * the native Icon block.
+ */
+const toolbarIcon = (paths) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    width="24"
+    height="24"
+    style={{ fill: "none" }}
+    stroke="currentColor"
+    strokeWidth="1.5"
+    aria-hidden="true"
+    focusable="false"
+  >
+    {paths}
+  </svg>
+);
+const flipHorizontalIcon = toolbarIcon(
+  <path d="M9 19.25H6C5.30964 19.25 4.75 18.6904 4.75 18V6C4.75 5.30964 5.30964 4.75 6 4.75H9M15 4.75L16.5 4.75M15 19.25H16.5M12 22V2M19.25 16.5V14.5M19.25 13V11M19.25 9.5V7.5M18 4.75C18.6904 4.75 19.25 5.30964 19.25 6M18 19.25C18.6904 19.25 19.25 18.6904 19.25 18" />,
+);
+const flipVerticalIcon = toolbarIcon(
+  <path d="M4.75 9L4.75 6C4.75 5.30964 5.30964 4.75 6 4.75L18 4.75C18.6904 4.75 19.25 5.30964 19.25 6L19.25 9M19.25 15L19.25 16.5M4.75 15L4.75 16.5M2 12L22 12M7.5 19.25L9.5 19.25M11 19.25L13 19.25M14.5 19.25L16.5 19.25M19.25 18C19.25 18.6904 18.6904 19.25 18 19.25M4.75 18C4.75 18.6904 5.30964 19.25 6 19.25" />,
+);
+const rotateRightIcon = toolbarIcon(
+  <>
+    <path d="M12 19.25C7.99593 19.25 4.75 16.0041 4.75 12C4.75 7.99594 7.99593 4.75 12 4.75L14 4.75M12 2L14 4.75L12 7.5" />
+    <path d="M9.22553 18.6981C12.9248 20.2304 17.1658 18.4737 18.6981 14.7745C19.7261 12.2927 19.2738 9.56712 17.7477 7.57918" strokeLinejoin="round" />
+  </>,
+);
+const colorIcon = toolbarIcon(
+  <path d="M17.25 14C17.25 16.8995 14.8995 19.25 12 19.25C9.10051 19.25 6.75 16.8995 6.75 14C6.75 11.1005 10 7.37 12 5.12C14 7.37 17.25 11.1005 17.25 14Z" />,
+);
+const linkIcon = toolbarIcon(
+  <path d="M9.5 12L14.5 12M10 7.75H8.25C5.90279 7.75 4 9.65279 4 12C4 14.3472 5.90279 16.25 8.25 16.25H10M14 16.25H15.75C18.0972 16.25 20 14.3472 20 12C20 9.65279 18.0972 7.75 15.75 7.75L14 7.75" />,
+);
+const linkOffIcon = toolbarIcon(
+  <path d="M9.5 12H12.5M10 7.75H8.25C5.90279 7.75 4 9.65279 4 12C4 14.3472 5.90279 16.25 8.25 16.25H10.2333M14 16.25H15.75C18.0972 16.25 20 14.3472 20 12C20 9.65279 18.0972 7.75 15.75 7.75H14.7667M8.5 19.5L16.5 4.5" strokeLinejoin="round" />,
+);
 
 /**
  * Block constants
@@ -87,6 +108,15 @@ domReady(function () {
 
 registerBlockType(metadata.name, {
   ...metadata,
+  // The texts in block.json are plain English here and would replace the
+  // translated ones WordPress passes along from the server.
+  title: _x("Single icon", "block title", "jvm-rich-text-icons"),
+  keywords: [
+    _x("Icon", "block keyword", "jvm-rich-text-icons"),
+    _x("Symbol", "block keyword", "jvm-rich-text-icons"),
+    _x("Pictogram", "block keyword", "jvm-rich-text-icons"),
+  ],
+  transforms,
 
   edit: (props) => {
     let icons = jvm_richtext_icon_settings.iconset;
@@ -127,19 +157,16 @@ registerBlockType(metadata.name, {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    let cssClass = classPrefix + " " + props.attributes.icon;
-    let cssStyle = { fontSize: props.attributes.fontSize + "px" };
-    if (props.attributes.iconColor) {
-      cssStyle.color = props.attributes.iconColor;
-    }
-
     const blockRef = useRef();
     const blockProps = useBlockProps({ ref: blockRef });
     const [isLinkPickerOpen, setIsLinkPickerOpen] = useState(false);
     const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
     const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
+    const [isLabelOpen, setIsLabelOpen] = useState(false);
+    const isContentOnly = useBlockEditingMode() === "contentOnly";
 
-    const { url, linkTarget, rel, iconColor } = props.attributes;
+    const { url, linkTarget, rel, iconColor, ariaLabel } = props.attributes;
+    const { flipHorizontal, flipVertical, rotation } = props.attributes;
     const [colorPalette] = useSettings("color.palette");
     const hasLink = !!url;
     const opensInNewTab = linkTarget === "_blank";
@@ -150,14 +177,80 @@ registerBlockType(metadata.name, {
       props.setAttributes({ linkTarget: newTarget, rel: newRel });
     }
 
-    const iconElement = (
-      <i className={cssClass} aria-hidden="true" style={cssStyle}>
-        {"\u200B"}
-      </i>
+    const iconElement = getIconElement(props.attributes);
+
+    const labelTextControl = (
+      <TextControl
+        __next40pxDefaultSize
+        __nextHasNoMarginBottom
+        label={__("Label", "jvm-rich-text-icons")}
+        help={
+          hasLink
+            ? __("Describe where the link goes.", "jvm-rich-text-icons")
+            : __(
+                "Briefly describe the icon to help screen reader users. Leave blank for decorative icons.",
+                "jvm-rich-text-icons",
+              )
+        }
+        value={ariaLabel || ""}
+        onChange={(value) =>
+          props.setAttributes({ ariaLabel: value || undefined })
+        }
+      />
+    );
+
+    // The icon in a link is hidden from screen readers, so without a label the
+    // link has no name.
+    const labelControl = (
+      <>
+        {hasLink && !ariaLabel?.trim() && (
+          <Notice
+            status="warning"
+            isDismissible={false}
+            politeness="polite"
+            className="jvm-richtext-icon-label-notice"
+          >
+            {__(
+              "This link has no name for screen readers. Enter a label that describes where the link goes.",
+              "jvm-rich-text-icons",
+            )}
+          </Notice>
+        )}
+        {labelTextControl}
+      </>
     );
 
     return (
       <>
+        {/* Same order as the native Icon block: flip and rotate first, Replace and
+            Label last. Color and link, which that block lacks, sit in between. */}
+        {!isContentOnly && (
+          <BlockControls group="block">
+            <ToolbarButton
+              icon={flipHorizontalIcon}
+              label={__("Flip horizontal", "jvm-rich-text-icons")}
+              onClick={() =>
+                props.setAttributes({ flipHorizontal: !flipHorizontal })
+              }
+              isActive={!!flipHorizontal}
+            />
+            <ToolbarButton
+              icon={flipVerticalIcon}
+              label={__("Flip vertical", "jvm-rich-text-icons")}
+              onClick={() =>
+                props.setAttributes({ flipVertical: !flipVertical })
+              }
+              isActive={!!flipVertical}
+            />
+            <ToolbarButton
+              icon={rotateRightIcon}
+              label={__("Rotate", "jvm-rich-text-icons")}
+              onClick={() =>
+                props.setAttributes({ rotation: ((rotation || 0) + 90) % 360 })
+              }
+            />
+          </BlockControls>
+        )}
         <BlockControls>
           {/* Icon and color also need a toolbar entry point, not just the Inspector
               sidebar: when this block is placed inside a synced pattern instance,
@@ -166,19 +259,11 @@ registerBlockType(metadata.name, {
               so this is the only way to actually use overrides on a placed instance. */}
           <ToolbarGroup>
             <ToolbarButton
-              text={__("Replace", "jvm-rich-text-icons")}
-              label={__("Replace icon", "jvm-rich-text-icons")}
-              onClick={() => setIsIconPickerOpen((open) => !open)}
-              isActive={isIconPickerOpen}
-            />
-            <ToolbarButton
-              icon="art"
+              icon={colorIcon}
               label={__("Icon color", "jvm-rich-text-icons")}
               onClick={() => setIsColorPickerOpen((open) => !open)}
               isActive={isColorPickerOpen}
             />
-          </ToolbarGroup>
-          <ToolbarGroup>
             <ToolbarButton
               icon={hasLink ? linkOffIcon : linkIcon}
               label={
@@ -201,6 +286,22 @@ registerBlockType(metadata.name, {
               isActive={hasLink}
             />
           </ToolbarGroup>
+        </BlockControls>
+        <BlockControls group="other">
+          <ToolbarButton
+            text={__("Replace", "jvm-rich-text-icons")}
+            label={__("Replace icon", "jvm-rich-text-icons")}
+            onClick={() => setIsIconPickerOpen((open) => !open)}
+            isActive={isIconPickerOpen}
+          />
+          {/* The label can be overridden per pattern instance as well, see above. */}
+          {isContentOnly && (
+            <ToolbarButton
+              text={__("Label", "jvm-rich-text-icons")}
+              onClick={() => setIsLabelOpen((open) => !open)}
+              isActive={isLabelOpen}
+            />
+          )}
         </BlockControls>
         {isLinkPickerOpen && (
           <Popover
@@ -245,6 +346,16 @@ registerBlockType(metadata.name, {
             />
           </Popover>
         )}
+        {isLabelOpen && (
+          <Popover
+            anchor={blockRef.current}
+            placement="bottom"
+            onClose={() => setIsLabelOpen(false)}
+            focusOnMount="firstElement"
+          >
+            <div className="jvm-richtext-icon-label-popover">{labelControl}</div>
+          </Popover>
+        )}
         {isColorPickerOpen && (
           <Popover
             anchor={blockRef.current}
@@ -270,6 +381,7 @@ registerBlockType(metadata.name, {
               selectedIcon={selectectValue}
               onSelect={(iconName) => props.setAttributes({ icon: iconName })}
             />
+            {labelControl}
             <RangeControl
               __next40pxDefaultSize
               __nextHasNoMarginBottom
@@ -304,6 +416,7 @@ registerBlockType(metadata.name, {
               href={url}
               target={linkTarget}
               rel={rel}
+              aria-label={ariaLabel?.trim() || undefined}
               onClick={(e) => e.preventDefault()}
             >
               {iconElement}
@@ -318,24 +431,18 @@ registerBlockType(metadata.name, {
 
   save: (props) => {
     const blockProps = useBlockProps.save();
-    let classPrefix = jvm_richtext_icon_settings.base_class;
-    let cssClass = classPrefix + " " + props.attributes.icon;
-    let cssStyle = { fontSize: props.attributes.fontSize + "px" };
-    if (props.attributes.iconColor) {
-      cssStyle.color = props.attributes.iconColor;
-    }
-    const { url, linkTarget, rel } = props.attributes;
-
-    const iconElement = (
-      <i className={cssClass} aria-hidden="true" style={cssStyle}>
-        {"\u200B"}
-      </i>
-    );
+    const { url, linkTarget, rel, ariaLabel } = props.attributes;
+    const iconElement = getIconElement(props.attributes);
 
     return (
       <div {...blockProps}>
         {url ? (
-          <a href={url} target={linkTarget} rel={rel}>
+          <a
+            href={url}
+            target={linkTarget}
+            rel={rel}
+            aria-label={ariaLabel?.trim() || undefined}
+          >
             {iconElement}
           </a>
         ) : (
