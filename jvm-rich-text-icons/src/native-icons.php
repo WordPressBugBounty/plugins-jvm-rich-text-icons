@@ -131,8 +131,10 @@ class JVM_RTI_Native_Icons
             }
         }
 
-        // Try again on the next request if a file could not be written.
-        if (!$failed) {
+        // Try again on the next request if a file could not be written, or if the
+        // directory just changed: the time is in seconds, so another file that is
+        // added within the same second would not be noticed.
+        if (!$failed && $mtime < time() - 1) {
             set_transient(self::TRANSIENT, $result, DAY_IN_SECONDS);
         }
         return $result;

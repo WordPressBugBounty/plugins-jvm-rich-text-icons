@@ -8,10 +8,6 @@
   box-sizing: border-box !important;
 }
 
-.jvm-richtext-icons-popover .components-popover__content input[type="text"] {
-  max-width: 334px;
-}
-
 .jvm-richtext-icons-popover .components-popover__content > div {
   height: auto;
 }
@@ -117,4 +113,45 @@ ul.jvm-richtext-icons-list li .components-button.is-selected {
 
 .components-notice.jvm-richtext-icon-label-notice {
   margin: 0 0 12px;
+}
+
+/* Relative: the drop zone covers the icon picker. */
+.jvm-richtext-icons-picker {
+  position: relative;
+}
+
+/* On a small screen the icon grid shrinks, so the upload button stays visible. */
+.jvm-richtext-icons-popover .components-popover__content,
+.jvm-richtext-icons-popover .jvm-richtext-icons-picker {
+  display: flex;
+  flex-direction: column;
+}
+
+.jvm-richtext-icons-popover .jvm-richtext-icons-picker {
+  min-height: 0;
+}
+
+.jvm-richtext-icons-popover .jvm-richtext-icons-picker > * {
+  flex-shrink: 0;
+}
+
+.jvm-richtext-icons-popover .jvm-richtext-icons-picker > .jvm-richtext-icons-panel {
+  flex-shrink: 1;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.components-button.jvm-richtext-icons-upload {
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.components-panel__body .components-button.jvm-richtext-icons-upload {
+  margin-bottom: 16px;
+}
+
+.components-notice.jvm-richtext-icons-upload-errors {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
 }

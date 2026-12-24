@@ -263,10 +263,33 @@ class JVM_RTI_SVG_Sanitizer
         $forbidden = array_map( 'strtolower', $this->forbidden_tags );
         $xpath     = new \DOMXPath( $dom );
         foreach ( iterator_to_array( $xpath->query( '//*' ) ) as $node ) {
-            if ( $node instanceof \DOMElement && in_array( strtolower( $node->localName ), $forbidden, true ) ) {
+            if ( ! ( $node instanceof \DOMElement ) ) {
+                continue;
+            }
+            if ( in_array( strtolower( $node->localName ), $forbidden, true ) || $this->animates_href( $node ) ) {
                 $node->parentNode?->removeChild( $node );
             }
         }
+    }
+
+    /**
+     * An animation can turn a harmless link into a "javascript:" one. Attribute
+     * names are compared without case, as an HTML parser does.
+     */
+    protected function animates_href( \DOMElement $element ): bool
+    {
+        foreach ( $element->attributes as $attr ) {
+            if ( strtolower( $attr->nodeName ) === 'attributename' && $this->is_href( trim( $attr->value ) ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Matches "href" with any prefix, also if the prefix is not declared. */
+    protected function is_href( string $name ): bool
+    {
+        return (bool) preg_match( '/(^|:)href$/i', $name );
     }
 
     protected function remove_namespace_elements( \DOMDocument $dom ): void
@@ -343,8 +366,9 @@ class JVM_RTI_SVG_Sanitizer
 
     protected function is_safe_href( string $value ): bool
     {
-        $v = trim( strtolower( $value ) );
-        return ! str_starts_with( $v, 'javascript:' ) && ! str_starts_with( $v, 'data:' );
+        // Browsers ignore tabs and line breaks: "java&#9;script:" works as well.
+        $v = strtolower( preg_replace( '/[\x00-\x20]+/', '', $value ) );
+        return ! preg_match( '/^[^\/?#]*:/', $v ) || preg_match( '/^(?:https?|mailto|tel):/', $v );
     }
 
     protected function remove_external_references( \DOMDocument $dom ): void
@@ -356,7 +380,7 @@ class JVM_RTI_SVG_Sanitizer
             }
             $to_remove = [];
             foreach ( $element->attributes as $attr ) {
-                if ( $attr->localName !== 'href' ) {
+                if ( ! $this->is_href( $attr->nodeName ) ) {
                     continue;
                 }
                 $val = $attr->value;

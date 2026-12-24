@@ -307,6 +307,7 @@ registerBlockType(metadata.name, {
           <Popover
             anchor={blockRef.current}
             placement="bottom"
+            shift
             onClose={() => setIsLinkPickerOpen(false)}
             focusOnMount="firstElement"
           >
@@ -334,12 +335,12 @@ registerBlockType(metadata.name, {
           <Popover
             anchor={blockRef.current}
             placement="bottom"
+            shift
             onClose={() => setIsIconPickerOpen(false)}
             focusOnMount="firstElement"
             className="jvm-richtext-icons-popover"
           >
             <IconPicker
-              icons={icons}
               classPrefix={classPrefix}
               selectedIcon={selectectValue}
               onSelect={(iconName) => props.setAttributes({ icon: iconName })}
@@ -350,6 +351,7 @@ registerBlockType(metadata.name, {
           <Popover
             anchor={blockRef.current}
             placement="bottom"
+            shift
             onClose={() => setIsLabelOpen(false)}
             focusOnMount="firstElement"
           >
@@ -360,6 +362,7 @@ registerBlockType(metadata.name, {
           <Popover
             anchor={blockRef.current}
             placement="bottom"
+            shift
             onClose={() => setIsColorPickerOpen(false)}
             focusOnMount="firstElement"
           >
@@ -376,7 +379,6 @@ registerBlockType(metadata.name, {
         <InspectorControls>
           <PanelBody label={__("Icon", "jvm-rich-text-icons")}>
             <IconPicker
-              icons={icons}
               classPrefix={classPrefix}
               selectedIcon={selectectValue}
               onSelect={(iconName) => props.setAttributes({ icon: iconName })}

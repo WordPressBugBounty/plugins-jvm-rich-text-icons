@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
 Tested up to: 7.2
-Stable tag: 2.0.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -119,6 +119,27 @@ add_filter( 'jvm_richtext_icons_register_native_icons', '__return_false');
 5. The result: icons in text, buttons and columns, in the colors of your theme or a color you choose.
 
 == Changelog ==
+
+= 2.1.1 =
+* Security: the ACF "JVM Icon" field accepted any submitted value and returned it unescaped. If the field was shown on a form that users with a low role can submit, such as their profile, they could store a script (stored XSS). Values are now checked when saving, loading and displaying the field. Reported through Wordfence.
+* Fixed uploaded icons not being displayed on the site if the file name has spaces or capitals and inline SVG is used.
+* Security: the SVG sanitizer now also removes disguised "javascript:" links and animations that change a link. Use "Sanitize All Icons" on the Tools & Settings tab to check the icons you already uploaded.
+* Security: an icon name in a post can no longer point to an SVG file outside the icon folder.
+* Security: the icon color of the Single icon block can no longer contain other CSS, file names are no longer printed as HTML on the settings page, and only administrators see and dismiss the review notice.
+* Fixed text becoming italic if the icon picker is closed without choosing an icon, and the Escape key not closing it.
+* Fixed icons with spaces or special characters in the file name not being deleted.
+* Fixed a fatal error for SVG files with an unusual width or height.
+* Fixed uploads on the settings page stopping after a file that is not an SVG.
+* Accessibility: the buttons in the icon picker now have a name for screen readers.
+
+= 2.1.0 =
+* New: upload SVG icons without leaving the editor. Use the Upload button in the icon picker, or drop your files on it. The icon can be used right away, also in the icon library of the native Icon block (WordPress 7.2+). Available to administrators if the icon set is "My SVG uploads".
+* The settings page now shows why an upload failed.
+* Fixed the icon picker and the link, label and color popups being partly off-screen on mobile.
+* Fixed the "Translation loading for the jvm-rich-text-icons domain was triggered too early" notice on sites with debugging enabled.
+* Fixed uploaded icons not being displayed if the file name starts with a digit, has no Latin characters or has an uppercase extension (.SVG).
+* Fixed two uploaded files getting the same icon name, for example "My icon.svg" and "my-icon.svg".
+* Fixed icons that are copied to the uploads folder with FTP or a script sometimes not showing up in the native icon library for up to a day.
 
 = 2.0.0 =
 * New: your uploaded SVG icons are now in the icon library of the native WordPress Icon block, as the "JVM Rich Text Icons" collection. Requires WordPress 7.2 or higher. Icons using SVG features the native block does not support, such as masks or gradients, are listed on the settings page.

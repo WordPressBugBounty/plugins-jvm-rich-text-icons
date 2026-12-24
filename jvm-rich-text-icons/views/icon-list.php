@@ -14,7 +14,7 @@ $files = JVM_Richtext_icons::get_svg_file_list();
             $svg_content = JVM_RTI_Renderer::clean_svg($svg_content);
         }
 
-        echo '<a id="icon-dialog-link-'.$icon_class.'" href="#icon-dialog" class="icon-dialog-link icon" data-icon-class-full="'.$css_class . ' ' . $icon_class .'" data-icon-class="'. $icon_class .'" data-file="'.esc_js(basename($file)).'" data-nonce="'.$nonce.'">';
+        echo '<a id="icon-dialog-link-'.$icon_class.'" href="#icon-dialog" class="icon-dialog-link icon" data-icon-class-full="'.$css_class . ' ' . $icon_class .'" data-icon-class="'. $icon_class .'" data-file="'.esc_attr(wp_basename($file)).'" data-nonce="'.$nonce.'">';
         echo '<span class="icon-dialog-svg" aria-hidden="true">' . $svg_content . '</span>';
         echo '<span class="icon-dialog-label">' . esc_html($icon_class) . '</span>';
         echo '</a>'."\n";

@@ -411,3 +411,35 @@ msgstr "Webfont (alleen Font Awesome)"
 #: src/settings.php
 msgid "Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX."
 msgstr "Inline SVG is het snelst: alleen de iconen op de pagina worden geladen. Kies Webfont als je thema of andere content het Font Awesome-lettertype nodig heeft, bijvoorbeeld voor iconen die later met AJAX worden geladen."
+
+#: src/icon-picker.js
+msgid "Upload SVG icons"
+msgstr "SVG-iconen uploaden"
+
+#: src/icon-picker.js
+msgid "Upload complete."
+msgstr "Uploaden voltooid."
+
+#: src/icon-picker.js
+msgid "The upload failed."
+msgstr "Het uploaden is mislukt."
+
+#: src/settings.php
+msgid "The file could not be uploaded. It may be larger than your server allows."
+msgstr "Het bestand kon niet worden geüpload. Mogelijk is het groter dan je server toestaat."
+
+#: src/settings.php
+msgid "Only SVG files can be uploaded."
+msgstr "Je kunt alleen SVG-bestanden uploaden."
+
+#: src/settings.php
+msgid "The file could not be saved. Check the permissions of the uploads folder."
+msgstr "Het bestand kon niet worden opgeslagen. Controleer de rechten van de uploadmap."
+
+#: src/settings.php
+msgid "This is not a valid SVG file."
+msgstr "Dit is geen geldig SVG-bestand."
+
+#: src/fields/class-jvm_acf_jvm_rich_text_icons5.php
+msgid "Choose an icon from the list."
+msgstr "Kies een icoon uit de lijst."

@@ -1,13 +1,12 @@
 import { __ } from "@wordpress/i18n";
-import { Component, Fragment } from "@wordpress/element";
+import { Component, Fragment, createRef } from "@wordpress/element";
 import { compose } from "@wordpress/compose";
 import { BlockControls } from "@wordpress/block-editor";
-import { toggleFormat, insert } from "@wordpress/rich-text";
+import { insert } from "@wordpress/rich-text";
 import { ToolbarGroup, Popover, ToolbarButton } from "@wordpress/components";
 
 import IconPicker from "./icon-picker";
 
-let Icons = jvm_richtext_icon_settings.iconset;
 let classPrefix = jvm_richtext_icon_settings.base_class;
 
 class IconMap extends Component {
@@ -15,6 +14,8 @@ class IconMap extends Component {
     super(...arguments);
 
     this.toggle = this.toggle.bind(this);
+    this.close = this.close.bind(this);
+    this.buttonRef = createRef();
 
     this.state = {
       isOpen: false,
@@ -27,6 +28,10 @@ class IconMap extends Component {
     }));
   }
 
+  close() {
+    this.setState({ isOpen: false });
+  }
+
   render() {
     const { isOpen } = this.state;
     const { name, value, onChange } = this.props;
@@ -36,8 +41,10 @@ class IconMap extends Component {
         <BlockControls>
           <ToolbarGroup>
             <ToolbarButton
+              ref={this.buttonRef}
               icon={"flag"}
               aria-haspopup="true"
+              aria-expanded={isOpen}
               label={__("Insert Icon", "jvm-rich-text-icons")}
               onClick={this.toggle}
             ></ToolbarButton>
@@ -46,16 +53,21 @@ class IconMap extends Component {
               <Popover
                 className="jvm-richtext-icons-popover"
                 position="bottom left"
+                shift
                 key="icon-popover"
                 onClick={() => {}}
                 expandOnMobile={false}
                 headerTitle={__("Insert Icon", "jvm-rich-text-icons")}
-                onClose={() => {
-                  onChange(toggleFormat(value, { type: name }));
+                onClose={this.close}
+                onFocusOutside={() => {
+                  // A click on the button closes it already.
+                  const button = this.buttonRef.current;
+                  if (!button?.contains(button.ownerDocument.activeElement)) {
+                    this.close();
+                  }
                 }}
               >
                 <IconPicker
-                  icons={Icons}
                   classPrefix={classPrefix}
                   onSelect={(iconName) => {
                     // Insert the icon as a zero-width space (U+200B) carrying
@@ -83,7 +95,7 @@ class IconMap extends Component {
                         text: "\u200B",
                       }),
                     );
-                    this.toggle();
+                    this.close();
                   }}
                 />
               </Popover>

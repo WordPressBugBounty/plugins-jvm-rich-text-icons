@@ -13,6 +13,12 @@ const toNativeName = (icon) => icon.replace(" fa-", "-");
 const iconsByNativeName = Object.fromEntries(
   Object.keys(nativeIcons).map((icon) => [toNativeName(icon), icon]),
 );
+/** Make an icon that was just uploaded available for conversion. */
+export function addNativeIcon(name, width) {
+  nativeIcons[name] = width;
+  iconsByNativeName[toNativeName(name)] = name;
+}
+
 const getIconByNativeName = (name) =>
   name?.startsWith(prefix) &&
   Object.prototype.hasOwnProperty.call(
@@ -144,7 +150,8 @@ addFilter(
 
 // Only offered when nothing essential gets lost: the native block has no link
 // and only knows the icons of the selected set.
-const transforms = Object.keys(nativeIcons).length
+const transforms =
+  Object.keys(nativeIcons).length || jvm_richtext_icon_settings.can_upload
   ? {
       to: [
         {

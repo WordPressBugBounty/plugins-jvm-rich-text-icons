@@ -410,3 +410,35 @@ msgstr ""
 #: src/settings.php
 msgid "Inline SVG is the fastest: only the icons on the page are loaded. Choose Webfont if your theme or other content needs the Font Awesome font, for example for icons that are loaded later with AJAX."
 msgstr ""
+
+#: src/icon-picker.js
+msgid "Upload SVG icons"
+msgstr ""
+
+#: src/icon-picker.js
+msgid "Upload complete."
+msgstr ""
+
+#: src/icon-picker.js
+msgid "The upload failed."
+msgstr ""
+
+#: src/settings.php
+msgid "The file could not be uploaded. It may be larger than your server allows."
+msgstr ""
+
+#: src/settings.php
+msgid "Only SVG files can be uploaded."
+msgstr ""
+
+#: src/settings.php
+msgid "The file could not be saved. Check the permissions of the uploads folder."
+msgstr ""
+
+#: src/settings.php
+msgid "This is not a valid SVG file."
+msgstr ""
+
+#: src/fields/class-jvm_acf_jvm_rich_text_icons5.php
+msgid "Choose an icon from the list."
+msgstr ""

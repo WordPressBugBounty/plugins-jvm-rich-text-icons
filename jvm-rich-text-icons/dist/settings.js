@@ -31,6 +31,16 @@
   var $uploadIndex = $("#upload-index");
   var $uploadTotal = $("#upload-total");
   var $uploadFilename = $("#upload-filename");
+
+  function showError(filename, message) {
+    $('<div class="upload-error"></div>')
+      .append($('<span class="upload-error-filename"></span>').text(filename))
+      .append($('<span class="upload-error-message"></span>').text(message))
+      .appendTo($uploadErrors);
+    $uploadStatus.addClass("errors");
+    $dismissErrors.show();
+  }
+
   var iconDropZone = $('#jvm-rich-text-icons_custom_icon_uploader').length ? new Dropzone("#jvm-rich-text-icons_custom_icon_uploader", {
     paramName: "file", // The name that will be used to transfer the file
     maxFilesize: 2, // MB
@@ -40,18 +50,15 @@
     maxFilesize: jvm_richtext_icon_settings.max_upload_size,
     parallelUploads: 1,
     error: function (file, message) {
-      var error =
-        '<div class="upload-error"><span class="upload-error-filename">' +
-        file.upload.filename +
-        '</span><span class="upload-error-message">' +
-        message +
-        "</span></div>";
-      $uploadErrors.append(error);
-      $uploadStatus.addClass("errors");
-      $dismissErrors.show();
+      showError(file.name, message);
     },
     queuecomplete: function () {
-      this.removeAllFiles();
+      // Not removeAllFiles(): after a refused file others can still be waiting.
+      this.files
+        .filter(function (file) {
+          return [Dropzone.SUCCESS, Dropzone.ERROR, Dropzone.CANCELED].indexOf(file.status) !== -1;
+        })
+        .forEach(this.removeFile, this);
       $uploadStatus.removeClass("uploading");
       $uploadTotalProgress.css({ width: "0%" });
     },
@@ -63,7 +70,7 @@
       var totalFileCount = files.length;
 
       $uploadStatus.addClass("uploading");
-      $uploadFilename.html(file.upload.filename);
+      $uploadFilename.text(file.name);
       $uploadIndex.html(index);
 
       $uploadTotal.html(totalFileCount);
@@ -72,37 +79,39 @@
       $uploadTotalProgress.css({ width: totalUploadProgress + "%" });
     },
     complete: function (file) {
-      var res = JSON.parse(file.xhr.response);
+      // Also called for files that are refused before they are sent.
+      if (!file.xhr) {
+        return;
+      }
+      var res;
+      try {
+        res = JSON.parse(file.xhr.response);
+      } catch (e) {
+        return;
+      }
       if (res.success) {
-        var svgHtml = res.svg
-          ? '<span class="icon-dialog-svg" aria-hidden="true">' +
-            res.svg +
-            "</span>"
-          : '<i class="icon ' +
-            res.icon_class_full +
-            '" aria-hidden="true"> </i>';
-        var icon =
-          '<a id="icon-dialog-link-' +
-          res.icon_class +
-          '" href="#icon-dialog" class="icon-dialog-link icon" data-icon-class-full="' +
-          res.icon_class_full +
-          '" data-icon-class="' +
-          res.icon_class +
-          '" data-file="' +
-          res.file +
-          '" data-nonce="' +
-          res.nonce +
-          '">' +
-          svgHtml +
-          '<span class="icon-dialog-label">' +
-          res.icon_class +
-          "</span></a>\n";
-        $svgFileList.prepend(icon);
+        // The SVG was sanitized by the server, everything else is plain text.
+        var $svg = res.svg
+          ? $('<span class="icon-dialog-svg" aria-hidden="true"></span>').html(res.svg)
+          : $('<i aria-hidden="true"> </i>').addClass("icon " + res.icon_class_full);
+        $('<a href="#icon-dialog" class="icon-dialog-link icon"></a>')
+          .attr({
+            id: "icon-dialog-link-" + res.icon_class,
+            "data-icon-class-full": res.icon_class_full,
+            "data-icon-class": res.icon_class,
+            "data-file": res.file,
+            "data-nonce": res.nonce,
+          })
+          .append($svg)
+          .append($('<span class="icon-dialog-label"></span>').text(res.icon_class))
+          .prependTo($svgFileList);
         $svgFileList.show();
         $("#svg-file-list-empty").hide();
 
         // Refresh the css as we have a new icon in it.
         $("#jvm-rich-text-icons-svg-inline-css").html(res.css_code);
+      } else if (res.message) {
+        showError(file.name, res.message);
       }
     },
   }) : null;

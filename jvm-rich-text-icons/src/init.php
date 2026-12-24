@@ -53,12 +53,18 @@ class JVM_Richtext_icons
         // Overrides / Block Bindings when this block is placed inside a synced pattern.
         add_filter("block_bindings_supported_attributes_jvm/single-icon", [$this, "block_bindings_supported_attributes"]);
 
-        /**
-         * Register Gutenberg block on server-side from block.json.
-         *
-         * @link https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/
-         * @since 1.16.0
-         */
+        // Not earlier: the title in block.json is translated.
+        add_action("init", [$this, "register_block"]);
+    }
+
+    /**
+     * Register Gutenberg block on server-side from block.json.
+     *
+     * @link https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/
+     * @since 1.16.0
+     */
+    public function register_block()
+    {
         register_block_type(plugin_dir_path(__DIR__) . "src", [
             "editor_script" => "jvm-rich-text-icons-js",
             "editor_style" => "jvm-rich-text-icons-editor-css",
@@ -91,7 +97,8 @@ class JVM_Richtext_icons
         $font_size = isset($attributes["fontSize"]) ? (int) $attributes["fontSize"] : 32;
 
         $style = "font-size:" . $font_size . "px";
-        if (!empty($attributes["iconColor"])) {
+        // A color only: anything else could add more CSS to the page.
+        if (!empty($attributes["iconColor"]) && preg_match('/^[\w#%.,()\/\s+*-]+$/D', (string) $attributes["iconColor"])) {
             $style .= ";color:" . $attributes["iconColor"];
         }
 
@@ -245,6 +252,8 @@ class JVM_Richtext_icons
                     "base_class" => $base_class,
                     "native_icons" => (object) $native["icons"],
                     "native_collection" => $native["collection"],
+                    // Uploads can only be used if they are the selected icon set.
+                    "can_upload" => self::get_settings()["icon_set"] === "custom-svg" && JVM_Richtext_icons_settings::can_upload(),
                     "text" => [
                         "delete_icon" => __("Delete Icon", "jvm-rich-text-icons"),
                     ],
@@ -259,7 +268,7 @@ class JVM_Richtext_icons
      *
      * @return array{collection: string, icons: array<string, float>}
      */
-    private static function get_convertible_icons()
+    public static function get_convertible_icons()
     {
         $font_awesome = JVM_RTI_Font_Awesome::get_native_icons();
         if ($font_awesome) {
@@ -545,8 +554,8 @@ class JVM_Richtext_icons
                 if (!isset($svg_cache[$icon_name])) {
                     $svg_cache[$icon_name] = false;
                     foreach ($svg_dirs as $dir) {
-                        $file = $dir . $icon_name . ".svg";
-                        if (file_exists($file)) {
+                        $file = self::find_svg_file($dir, $icon_name);
+                        if ($file !== null) {
                             $svg_cache[$icon_name] = file_get_contents($file);
                             break;
                         }
@@ -564,6 +573,33 @@ class JVM_Richtext_icons
 
         // Null if the page is not valid UTF-8. Keep the original page in that case.
         return $result ?? $html;
+    }
+
+    /**
+     * Find the file of an icon. The name comes from post content, so it must
+     * not be able to point to another directory.
+     *
+     * @param string $dir
+     * @param string $icon_name
+     * @return string|null
+     */
+    private static function find_svg_file($dir, $icon_name)
+    {
+        if (preg_match('/^[\w-]+$/', $icon_name) && file_exists($dir . $icon_name . ".svg")) {
+            return $dir . $icon_name . ".svg";
+        }
+
+        // The icon "my-icon" can be in a file called "My icon.svg".
+        static $names = [];
+        if (!isset($names[$dir])) {
+            $names[$dir] = [];
+            foreach (is_dir($dir) ? scandir($dir) : [] as $file) {
+                if (pathinfo($file, PATHINFO_EXTENSION) === "svg") {
+                    $names[$dir][sanitize_title(pathinfo($file, PATHINFO_FILENAME))] = $dir . $file;
+                }
+            }
+        }
+        return $names[$dir][$icon_name] ?? null;
     }
 
     /**
@@ -622,7 +658,7 @@ class JVM_Richtext_icons
      */
     public function maybe_show_review_notice()
     {
-        if (get_option("jvm_richtext_icons_review_dismissed")) {
+        if (!current_user_can("manage_options") || get_option("jvm_richtext_icons_review_dismissed")) {
             return;
         }
 
@@ -646,7 +682,7 @@ class JVM_Richtext_icons
         );
         echo "</p>";
         echo "</div>";
-        echo '<script>jQuery(document).on("click",".jvm-richtext-review-notice .notice-dismiss",function(){jQuery.post(ajaxurl,{action:"jvm_richtext_dismiss_review"})});</script>';
+        echo '<script>jQuery(document).on("click",".jvm-richtext-review-notice .notice-dismiss",function(){jQuery.post(ajaxurl,{action:"jvm_richtext_dismiss_review",_ajax_nonce:' . wp_json_encode(wp_create_nonce("jvm_richtext_dismiss_review")) . '})});</script>';
     }
 
     /**
@@ -654,6 +690,11 @@ class JVM_Richtext_icons
      */
     public function dismiss_review_notice()
     {
+        check_ajax_referer("jvm_richtext_dismiss_review");
+        if (!current_user_can("manage_options")) {
+            wp_send_json_error(null, 403);
+        }
+
         update_option("jvm_richtext_icons_review_dismissed", true);
         wp_send_json_success();
     }
@@ -835,29 +876,36 @@ class JVM_Richtext_icons
                 continue;
             }
 
-            $ratio = 1;
-            $dom = new DOMDocument();
-            @$dom->load($file);
-            $svg = $dom->getElementsByTagName("svg");
-            if ($svg && $svg->length > 0) {
-                $viewBox = $svg[0]->getAttribute("viewBox");
-                if ($viewBox) {
-                    [$x, $y, $width, $height] = explode(" ", $viewBox);
-                } else {
-                    $width = str_replace("px", "", $svg[0]->getAttribute("width"));
-                    $height = str_replace("px", "", $svg[0]->getAttribute("height"));
-                }
-                if (!empty($width) && !empty($height)) {
-                    $ratio = $width / $height;
-                }
-            }
-
-            $icons[] = ["class" => $icon_class, "svg" => $file_content, "ratio" => $ratio];
+            $icons[] = ["class" => $icon_class, "svg" => $file_content, "ratio" => self::get_svg_ratio($file)];
         }
 
         $result = JVM_RTI_Renderer::generate_css($icons, $technology);
         set_transient("jvm_rti_css_v1", ["meta" => $cache_meta, "css" => $result], DAY_IN_SECONDS);
         return $result;
+    }
+
+    /**
+     * Get the width/height ratio of an SVG file.
+     *
+     * @param string $file
+     * @return float|int
+     */
+    public static function get_svg_ratio($file)
+    {
+        $ratio = 1;
+        $dom = new DOMDocument();
+        @$dom->load($file);
+        $svg = $dom->getElementsByTagName("svg");
+        if ($svg && $svg->length > 0) {
+            // Not every file went through the sanitizer, so expect anything here.
+            $box = preg_split('/[\s,]+/', trim($svg[0]->getAttribute("viewBox")));
+            $width = (float) (count($box) === 4 ? $box[2] : $svg[0]->getAttribute("width"));
+            $height = (float) (count($box) === 4 ? $box[3] : $svg[0]->getAttribute("height"));
+            if ($width > 0 && $height > 0) {
+                $ratio = $width / $height;
+            }
+        }
+        return $ratio;
     }
 
     /**

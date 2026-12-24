@@ -13,6 +13,7 @@ class JVM_Richtext_icons_settings {
      */
     public function __construct() {
         add_action('after_setup_theme', array($this, 'try_add_settings'));
+        add_action('rest_api_init', [$this, 'register_rest_route']);
         add_filter('jvm_richtext_icons_process_uploaded_svg', [$this, 'sanitize_uploaded_svg'], 10, 3);
     }
 
@@ -84,7 +85,7 @@ class JVM_Richtext_icons_settings {
                 'jvm-rich-text-icons-settings-js', // Handle.
                 plugins_url( '/dist/settings.js', dirname( __FILE__ ) ),
                 array( 'jquery-ui-dialog'), // Dependencies, defined above.
-                '1.2.5', // filemtime( plugin_dir_path( __DIR__ ) . 'dist/blocks.build.js' ), // Version: filemtime — Gets file modification time.
+                '2.1.1', // filemtime( plugin_dir_path( __DIR__ ) . 'dist/blocks.build.js' ), // Version: filemtime — Gets file modification time.
                 true // Enqueue the script in the footer.
             );
 
@@ -116,12 +117,13 @@ class JVM_Richtext_icons_settings {
             exit;
         }
 
-        if (isset($_POST['file']) && wp_verify_nonce($_POST['nonce'], 'jvm-rich-text-icons-delete-icon' )) {
-            $file = sanitize_file_name($_POST['file']);
-            $base = JVM_Richtext_icons::get_svg_directory();
+        if (isset($_POST['file'], $_POST['nonce']) && wp_verify_nonce($_POST['nonce'], 'jvm-rich-text-icons-delete-icon' )) {
+            // Not sanitize_file_name(): that changes names like "My icon.svg".
+            $path = JVM_Richtext_icons::get_svg_directory() . wp_basename(wp_unslash($_POST['file']));
 
-            if (file_exists($base.$file)) {
-                if (unlink($base.$file)) {
+            if (in_array($path, JVM_Richtext_icons::get_svg_file_list(), true)) {
+                if (unlink($path)) {
+                    JVM_RTI_Native_Icons::flush();
                     wp_send_json(["success" => true]);
                     exit;
                 }
@@ -133,7 +135,18 @@ class JVM_Richtext_icons_settings {
     }
 
     /**
-     * Upload an icon
+     * Whether the current user can upload icons. Same rules as the settings screen.
+     *
+     * @return bool
+     */
+    public static function can_upload() {
+        return in_array('administrator', (array) wp_get_current_user()->roles, true)
+            && current_user_can('upload_files')
+            && apply_filters('jvm_richtext_icons_show_settings', true);
+    }
+
+    /**
+     * Upload an icon from the settings screen
      */
     public function ajax_upload_icon() {
         if (!current_user_can('upload_files')) {
@@ -142,55 +155,117 @@ class JVM_Richtext_icons_settings {
         }
 
         if (isset($_FILES['file']) && wp_verify_nonce($_GET['nonce'], 'jvm-rich-text-icons-upload-icon' )) {
-            // Check if file is SVG as we only accept SVG files
-            $pi = pathinfo($_FILES['file']['name']);
-            if ($_FILES['file']['type'] == 'image/svg+xml' && strtolower($pi['extension']) == 'svg') {
-
-                $base = JVM_Richtext_icons::get_svg_directory();
-                $new_file_name = $this->generate_unique_svg_file_name($_FILES['file']['name']);
-                if (move_uploaded_file($_FILES['file']['tmp_name'], $base.$new_file_name)) {
-                    $pi = pathinfo($new_file_name);
-                    $css_class = JVM_Richtext_icons::get_class_prefix();
-                    $icon_class = sanitize_title($pi['filename']);
-                    $svg_content = file_get_contents($base.$new_file_name);
-
-                    /**
-                     * Allow plugins (e.g. the pro plugin) to sanitize the uploaded SVG.
-                     *
-                     * @param null|string|\WP_Error $result      Return null to skip, a clean SVG string to replace
-                     *                                           the file contents, or a WP_Error to reject the upload.
-                     * @param string                $svg_content Raw SVG content as read from disk.
-                     * @param string                $file_path   Absolute path to the uploaded file.
-                     */
-                    $sanitize_result = apply_filters( 'jvm_richtext_icons_process_uploaded_svg', null, $svg_content, $base . $new_file_name );
-
-                    if ( is_wp_error( $sanitize_result ) ) {
-                        @unlink( $base . $new_file_name );
-                        wp_send_json( [ "success" => false, "message" => $sanitize_result->get_error_message() ] );
-                        exit();
-                    }
-
-                    if ( is_string( $sanitize_result ) && $sanitize_result !== '' ) {
-                        file_put_contents( $base . $new_file_name, $sanitize_result );
-                        $svg_content = $sanitize_result;
-                    }
-
-                    wp_send_json([
-                        "success" => true,
-                        "icon_class_full" => $css_class.' '.$icon_class,
-                        "icon_class" => $icon_class,
-                        "file" => $new_file_name,
-                        "nonce" => wp_create_nonce('jvm-rich-text-icons-delete-icon'),
-                        "svg" => $svg_content,
-                        'css_code' => JVM_Richtext_icons::parse_dynamic_css()
-                    ]);
-                    exit();
-                }
+            $icon = $this->save_uploaded_icon($_FILES['file']);
+            if (is_wp_error($icon)) {
+                wp_send_json(["success" => false, "message" => $icon->get_error_message()]);
+                exit();
             }
+
+            wp_send_json([
+                "success" => true,
+                "icon_class_full" => JVM_Richtext_icons::get_class_prefix().' '.$icon['class'],
+                "icon_class" => $icon['class'],
+                "file" => $icon['file'],
+                "nonce" => wp_create_nonce('jvm-rich-text-icons-delete-icon'),
+                "svg" => $icon['svg'],
+                'css_code' => JVM_Richtext_icons::parse_dynamic_css()
+            ]);
+            exit();
         }
 
         wp_send_json(["success" => false]);
         exit();
+    }
+
+    /**
+     * Upload from the block editor. A REST route, because the editor keeps the
+     * REST nonce fresh when it is open for a long time.
+     */
+    public function register_rest_route() {
+        register_rest_route('jvm-rich-text-icons/v1', '/icons', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'rest_upload_icon'],
+            'permission_callback' => [__CLASS__, 'can_upload'],
+        ]);
+    }
+
+    /**
+     * @param WP_REST_Request $request
+     * @return array|WP_Error
+     */
+    public function rest_upload_icon($request) {
+        $files = $request->get_file_params();
+        $icon  = $this->save_uploaded_icon($files['file'] ?? []);
+        if (is_wp_error($icon)) {
+            $icon->add_data(['status' => 400]);
+            return $icon;
+        }
+
+        $settings = JVM_Richtext_icons::get_settings();
+        $css      = '';
+        if (apply_filters('jvm_richtext_icons_load_default_css', true, $settings)) {
+            $path = JVM_Richtext_icons::get_svg_directory() . $icon['file'];
+            $css  = JVM_RTI_Renderer::icon_css($icon['class'], $icon['svg'], $settings['technology'], JVM_Richtext_icons::get_svg_ratio($path));
+        }
+
+        return [
+            'name'         => $icon['class'],
+            'css'          => $css,
+            // Null if the native Icon block can't show this icon.
+            'native_width' => JVM_Richtext_icons::get_convertible_icons()['icons'][$icon['class']] ?? null,
+        ];
+    }
+
+    /**
+     * Sanitize and store an uploaded SVG file.
+     *
+     * @param array $upload Item of $_FILES.
+     * @return array{class: string, file: string, svg: string}|WP_Error
+     */
+    private function save_uploaded_icon($upload) {
+        if (empty($upload['tmp_name']) || !empty($upload['error'])) {
+            return new WP_Error('upload_failed', __('The file could not be uploaded. It may be larger than your server allows.', 'jvm-rich-text-icons'));
+        }
+        // The contents are checked by the sanitizer.
+        if (strtolower(pathinfo($upload['name'], PATHINFO_EXTENSION)) !== 'svg') {
+            return new WP_Error('no_svg', __('Only SVG files can be uploaded.', 'jvm-rich-text-icons'));
+        }
+
+        $file = $this->generate_unique_svg_file_name($upload['name']);
+        $path = JVM_Richtext_icons::get_svg_directory() . $file;
+        if (!@move_uploaded_file($upload['tmp_name'], $path)) {
+            return new WP_Error('not_saved', __('The file could not be saved. Check the permissions of the uploads folder.', 'jvm-rich-text-icons'));
+        }
+        $svg = file_get_contents($path);
+
+        /**
+         * Allow plugins (e.g. the pro plugin) to sanitize the uploaded SVG.
+         *
+         * @param null|string|\WP_Error $result      Return null to skip, a clean SVG string to replace
+         *                                           the file contents, or a WP_Error to reject the upload.
+         * @param string                $svg_content Raw SVG content as read from disk.
+         * @param string                $file_path   Absolute path to the uploaded file.
+         */
+        $result = apply_filters('jvm_richtext_icons_process_uploaded_svg', null, $svg, $path);
+
+        if (is_wp_error($result)) {
+            @unlink($path);
+            // The XML errors mean nothing to most people.
+            if (in_array($result->get_error_code(), ['empty_svg', 'parse_error', 'invalid_svg'], true)) {
+                return new WP_Error('invalid_svg', __('This is not a valid SVG file.', 'jvm-rich-text-icons'));
+            }
+            return $result;
+        }
+        if (is_string($result) && $result !== '') {
+            file_put_contents($path, $result);
+            $svg = $result;
+        }
+
+        // Another request may have cached the file before it was sanitized.
+        delete_transient('jvm_rti_css_v1');
+        JVM_RTI_Native_Icons::flush();
+
+        return ['class' => sanitize_title(pathinfo($file, PATHINFO_FILENAME)), 'file' => $file, 'svg' => $svg];
     }
 
     /**
@@ -300,25 +375,33 @@ class JVM_Richtext_icons_settings {
     }
 
     /**
-     * Generate a unuique file name for a SVG upload to prevent duplicates
+     * Generate a file name that is equal to the CSS class of the icon, unique
+     * and valid: "My icon.svg" and "my-icon.svg" are both called "my-icon".
+     *
+     * @param string $name
+     * @return string
      */
-    private function generate_unique_svg_file_name($name, $addon='') {
-        $base = JVM_Richtext_icons::get_svg_directory();
-        $pi = pathinfo($name);
-        $namecheck= $pi['filename'].$addon.'.'.$pi['extension'];
-        if (file_exists($base.$namecheck)) {
-            if(empty($addon)) {
-                $addon = 1;
-            }else {
-                $addon = str_replace('-', '', $addon);
-                $addon = (int) $addon;
-                $addon ++;
-            }
-
-            return $this->generate_unique_svg_file_name($name, '-'.$addon);
+    private function generate_unique_svg_file_name($name) {
+        $filename = sanitize_title(pathinfo($name, PATHINFO_FILENAME));
+        if (!preg_match('/^[a-z0-9_-]+$/', $filename)) {
+            // Nothing left, or a script that has no Latin equivalent.
+            $filename = 'icon';
+        } elseif (!preg_match('/^[a-z]/', $filename)) {
+            // A CSS class can't start with a digit.
+            $filename = 'icon-' . ltrim($filename, '-_');
         }
 
-        return $namecheck;
+        $taken = [];
+        foreach (JVM_Richtext_icons::get_svg_file_list() as $file) {
+            $taken[sanitize_title(pathinfo($file, PATHINFO_FILENAME))] = true;
+        }
+
+        $base = JVM_Richtext_icons::get_svg_directory();
+        $unique = $filename;
+        for ($i = 1; isset($taken[sanitize_title($unique)]) || file_exists($base . $unique . '.svg'); $i++) {
+            $unique = $filename . '-' . $i;
+        }
+        return $unique . '.svg';
     }
 
     /**

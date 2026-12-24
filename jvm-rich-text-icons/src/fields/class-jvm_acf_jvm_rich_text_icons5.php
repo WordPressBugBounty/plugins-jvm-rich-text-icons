@@ -155,6 +155,62 @@ class JVM_acf_field_jvm_rich_text_icons extends acf_field {
     }
 
     
+    /**
+     * Refuse anything that is not in the list. The select only offers known
+     * icons, but any value can be submitted.
+     *
+     * @param  bool|string $valid
+     * @param  mixed       $value
+     * @param  array       $field
+     * @param  string      $input
+     * @return bool|string True, or an error message.
+     */
+    public function validate_value( $valid, $value, $field, $input ) {
+        if ( true !== $valid || empty( $value ) || 'null' === $value ) {
+            return $valid;
+        }
+
+        if ( ! is_string( $value ) || ! in_array( wp_unslash( $value ), JVM_Richtext_icons::get_icons(), true ) ) {
+            return __( 'Choose an icon from the list.', 'jvm-rich-text-icons' );
+        }
+
+        return $valid;
+    }
+
+    /**
+     * Values can also be saved without validation, by update_field() or an import.
+     */
+    public function update_value( $value, $post_id, $field ) {
+        return $this->clean_value( $value );
+    }
+
+    /**
+     * Also for values that were saved before they were checked.
+     */
+    public function load_value( $value, $post_id, $field ) {
+        return $this->clean_value( $value );
+    }
+
+    /**
+     * Themes print the value in a class attribute, so only allow characters
+     * that are used in class names. An icon of a set that is not selected
+     * anymore is kept.
+     *
+     * @param  mixed $value
+     * @return mixed The value, or an empty string if it can't be an icon.
+     */
+    private function clean_value( $value ) {
+        if ( empty( $value ) ) {
+            return $value;
+        }
+
+        if ( is_string( $value ) && ( preg_match( '/^[\p{L}\p{N}_% -]+$/uD', $value ) || in_array( $value, JVM_Richtext_icons::get_icons(), true ) ) ) {
+            return $value;
+        }
+
+        return '';
+    }
+
     /*
     *  format_value()
     *
@@ -175,24 +231,25 @@ class JVM_acf_field_jvm_rich_text_icons extends acf_field {
             return false;
         }
 
+        $value = $this->clean_value( $value );
         if ( empty( $value ) ) {
             return $value;
         }
         
         $icons = JVM_Richtext_icons::get_icons();
         $css_class = JVM_Richtext_icons::get_class_prefix();
-        $icon = in_array($value, $icons);
+        $icon = in_array($value, $icons, true);
 
         if ($icon) {
             switch ( $field['output_format'] ) {
                 case 'element':
-                return '<i class="' . $css_class . ' ' . $value . '" aria-hidden="true"></i>';
+                return '<i class="' . esc_attr( $css_class . ' ' . $value ) . '" aria-hidden="true"></i>';
                 break;
             }
         }
         
         // return
-        return $value;
+        return esc_attr( $value );
     } 
 }
 
