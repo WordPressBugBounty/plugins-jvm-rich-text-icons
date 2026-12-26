@@ -226,7 +226,7 @@ msgid "Remove IDs"
 msgstr ""
 
 #: src/settings.php:491
-msgid "Strip id attributes to prevent DOM collisions when the same icon appears multiple times on a page. IDs on mask elements are always preserved."
+msgid "Remove id attributes that are not used and give the others a unique name, to prevent collisions between icons on the same page."
 msgstr ""
 
 #: src/settings.php:494
@@ -313,10 +313,6 @@ msgstr ""
 
 #: src/init.php:86
 msgid "Donate to Support"
-msgstr ""
-
-#: src/init.php:110
-msgid "Insert icon"
 msgstr ""
 
 #: src/init.php:323

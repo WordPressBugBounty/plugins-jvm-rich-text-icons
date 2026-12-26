@@ -43,11 +43,10 @@
 
   var iconDropZone = $('#jvm-rich-text-icons_custom_icon_uploader').length ? new Dropzone("#jvm-rich-text-icons_custom_icon_uploader", {
     paramName: "file", // The name that will be used to transfer the file
-    maxFilesize: 2, // MB
     acceptedFiles: ".svg",
     clickable: ".browser.button",
     disablePreviews: true,
-    maxFilesize: jvm_richtext_icon_settings.max_upload_size,
+    maxFilesize: jvm_richtext_icon_settings.max_upload_size / 1048576, // MB
     parallelUploads: 1,
     error: function (file, message) {
       showError(file.name, message);
@@ -137,7 +136,6 @@
       {
         text: jvm_richtext_icon_settings.text.delete_icon,
         click: function () {
-          //if (confirm(jvm_richtext_icon_settings.text.delete_icon_confirm)) {
           var className = $(this).data("icon-class");
 
           // Ajax call for delete file
@@ -161,7 +159,6 @@
               }
             },
           });
-          //}
 
           $(this).dialog("close");
         },
@@ -175,7 +172,7 @@
     open: function () {
       // close dialog by clicking the overlay behind it
       $(".ui-widget-overlay").bind("click", function () {
-        $("#my-dialog").dialog("close");
+        $("#icon-dialog").dialog("close");
       });
     },
     create: function () {

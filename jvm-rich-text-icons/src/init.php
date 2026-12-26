@@ -26,7 +26,6 @@ class JVM_Richtext_icons
      */
     private function __construct()
     {
-        add_filter("block_editor_settings_all", [$this, "block_editor_settings"], 10, 2);
         // NOTE: icon CSS is loaded exclusively via enqueue_block_assets (which
         // covers the frontend, the editor canvas AND the editor iframe). Never
         // enqueue it on init/admin_enqueue_scripts: styles added outside
@@ -194,35 +193,6 @@ class JVM_Richtext_icons
     }
 
     /**
-     * Filters the settings to pass to the block editor.
-     *
-     * @param array  $editor_settings The editor settings.
-     * @param object $post The post being edited.
-     *
-     * @return array Returns updated editors settings.
-     */
-    public function block_editor_settings($editor_settings, $post)
-    {
-        if (!isset($editor_settings["jvm_richtext_icons"])) {
-            $editor_settings["jvm_richtext_icons"] = [
-                "formats" => [
-                    "name" => "formats",
-                    "label" => __("Formats", "block-options"),
-                    "items" => [
-                        "icons" => [
-                            "name" => "icon",
-                            "label" => __("Insert icon", "jvm-rich-text-icons"),
-                            "value" => true,
-                        ],
-                    ],
-                ],
-            ];
-        }
-
-        return $editor_settings;
-    }
-
-    /**
      * Enqueue Gutenberg block assets for both admin backend.
      */
     public function load_admin_assets($hook_suffix)
@@ -254,9 +224,6 @@ class JVM_Richtext_icons
                     "native_collection" => $native["collection"],
                     // Uploads can only be used if they are the selected icon set.
                     "can_upload" => self::get_settings()["icon_set"] === "custom-svg" && JVM_Richtext_icons_settings::can_upload(),
-                    "text" => [
-                        "delete_icon" => __("Delete Icon", "jvm-rich-text-icons"),
-                    ],
                 ],
             );
         }

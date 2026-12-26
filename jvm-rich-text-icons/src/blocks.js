@@ -82,15 +82,13 @@ export const icon = {
   title: __("Insert Icon", "jvm-rich-text-icons"),
   tagName: "i",
   className: null,
-  edit({ isOpen, value, onChange, activeAttributes }) {
+  edit({ value, onChange }) {
     return (
       <Fragment>
         <IconMap
           name={name}
-          isOpen={isOpen}
           value={value}
           onChange={onChange}
-          activeAttributes={activeAttributes}
         />
       </Fragment>
     );
@@ -170,12 +168,6 @@ registerBlockType(metadata.name, {
     const [colorPalette] = useSettings("color.palette");
     const hasLink = !!url;
     const opensInNewTab = linkTarget === "_blank";
-
-    function onToggleOpenInNewTab(value) {
-      const newTarget = value ? "_blank" : undefined;
-      const newRel = value ? "noreferrer noopener" : undefined;
-      props.setAttributes({ linkTarget: newTarget, rel: newRel });
-    }
 
     const iconElement = getIconElement(props.attributes);
 

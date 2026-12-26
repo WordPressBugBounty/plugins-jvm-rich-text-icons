@@ -19,8 +19,11 @@ foreach (['/jvm-rich-text-icons/', '/jvm-rich-text-icons-native/'] as $folder) {
     }
 }
 delete_transient('jvm_rti_native_icons_v1');
+delete_transient('jvm_rti_css_v1');
 
 // Delete the settings
 delete_option('jvm-rich-text-icons');
 delete_option('jvm_richtext_icons_activated');
 delete_option('jvm_richtext_icons_review_dismissed');
+delete_option('jvm_rti_content_version');
+delete_option('jvm_rti_migration_offset');

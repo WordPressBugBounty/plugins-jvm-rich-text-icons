@@ -71,6 +71,35 @@ class JVM_RTI_SVG_Sanitizer
         'script', 'iframe', 'object', 'embed', 'link', 'style', 'foreignObject',
     ];
 
+    /**
+     * Everything else is removed (lower case). An HTML parser ends the SVG at tags
+     * like <b> and reads what follows as HTML, so unknown tags are not harmless.
+     */
+    protected array $allowed_tags = [
+        'svg', 'g', 'defs', 'symbol', 'use', 'a', 'switch', 'view', 'title', 'desc', 'metadata',
+        'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'image',
+        'text', 'tspan', 'textpath', 'marker', 'mask', 'pattern', 'clippath',
+        'lineargradient', 'radialgradient', 'stop', 'filter',
+        'feblend', 'fecolormatrix', 'fecomponenttransfer', 'fecomposite', 'feconvolvematrix',
+        'fediffuselighting', 'fedisplacementmap', 'fedistantlight', 'fedropshadow', 'feflood',
+        'fefunca', 'fefuncb', 'fefuncg', 'fefuncr', 'fegaussianblur', 'feimage', 'femerge',
+        'femergenode', 'femorphology', 'feoffset', 'fepointlight', 'fespecularlighting',
+        'fespotlight', 'fetile', 'feturbulence',
+        'animate', 'animatetransform', 'animatemotion', 'mpath', 'set',
+    ];
+
+    /** CSS allowed in style attributes: only how a shape looks, not where it is on the page. */
+    protected array $allowed_styles = [
+        'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-linecap',
+        'stroke-linejoin', 'stroke-miterlimit', 'stroke-dasharray', 'stroke-dashoffset', 'paint-order',
+        'opacity', 'color', 'stop-color', 'stop-opacity', 'flood-color', 'flood-opacity', 'lighting-color',
+        'clip-path', 'clip-rule', 'mask', 'mask-type', 'filter', 'marker', 'marker-start', 'marker-mid', 'marker-end',
+        'transform', 'transform-origin', 'transform-box', 'display', 'visibility', 'isolation', 'mix-blend-mode',
+        'vector-effect', 'shape-rendering', 'color-interpolation', 'color-interpolation-filters',
+        'font', 'font-family', 'font-size', 'font-style', 'font-weight', 'letter-spacing', 'word-spacing',
+        'text-anchor', 'dominant-baseline', 'baseline-shift', 'writing-mode',
+    ];
+
     /** Attributes removed from every element. */
     protected array $forbidden_attributes = [
         'onload', 'onclick', 'onmouseover', 'onmouseout', 'onmousemove',
@@ -99,6 +128,9 @@ class JVM_RTI_SVG_Sanitizer
 
     private int $mask_counter = 0;
 
+    /** Makes the ids of this icon different from those of other icons on a page. */
+    private string $id_prefix = 'jvm-';
+
     /**
      * Options:
      *
@@ -106,7 +138,7 @@ class JVM_RTI_SVG_Sanitizer
      *   normalize_colors     Replace hardcoded fill/stroke with currentColor.
      *   normalize_viewbox    Derive viewBox from width/height; strip width/height.
      *   square_viewbox       Pad non-square viewBoxes to a square canvas.
-     *   remove_ids           Strip id attributes (except mask ids). Default true.
+     *   remove_ids           Strip unused id attributes, rename the others. Default true.
      *   prefix_ids           Prefix ids with this string instead of removing them.
      *                        Only used when remove_ids is false.
      *   convert_white_masks  Auto-convert white-as-mask patterns to <mask> elements.
@@ -154,6 +186,8 @@ class JVM_RTI_SVG_Sanitizer
             );
         }
 
+        $this->id_prefix = 'jvm-' . substr( md5( $raw ), 0, 8 ) . '-';
+
         // Security passes — always run.
         $this->remove_comments( $dom );
         $this->remove_processing_instructions( $dom );
@@ -162,6 +196,7 @@ class JVM_RTI_SVG_Sanitizer
         $this->remove_metadata( $dom );
         $this->remove_forbidden_attributes( $dom );
         $this->remove_external_references( $dom );
+        $this->clean_styles( $dom );
 
         $result = new JVM_RTI_SVG_Sanitizer_Result();
 
@@ -212,7 +247,7 @@ class JVM_RTI_SVG_Sanitizer
         $dom->preserveWhiteSpace = false;
         $dom->formatOutput       = true;
 
-        $loaded = $dom->loadXML( $raw, LIBXML_NONET | LIBXML_NOBLANKS );
+        $loaded = $dom->loadXML( $raw, LIBXML_NONET | LIBXML_NOBLANKS | LIBXML_NOCDATA );
 
         $errors = libxml_get_errors();
         libxml_clear_errors();
@@ -266,7 +301,8 @@ class JVM_RTI_SVG_Sanitizer
             if ( ! ( $node instanceof \DOMElement ) ) {
                 continue;
             }
-            if ( in_array( strtolower( $node->localName ), $forbidden, true ) || $this->animates_href( $node ) ) {
+            $tag = strtolower( $node->localName );
+            if ( in_array( $tag, $forbidden, true ) || ! in_array( $tag, $this->allowed_tags, true ) || $this->animates_href( $node ) ) {
                 $node->parentNode?->removeChild( $node );
             }
         }
@@ -347,6 +383,9 @@ class JVM_RTI_SVG_Sanitizer
                     $to_remove[] = $attr->nodeName;
                     continue;
                 }
+                if ( $name === 'href' && str_starts_with( trim( $attr->value ), '#' ) ) {
+                    continue; // Points to something in the icon itself, such as another gradient.
+                }
                 if ( in_array( $name, $this->forbidden_attributes, true ) ) {
                     $tag = strtolower( $element->nodeName );
                     if ( $name === 'href' && in_array( $tag, [ 'a', 'use', 'image' ], true ) ) {
@@ -403,6 +442,41 @@ class JVM_RTI_SVG_Sanitizer
         }
     }
 
+    /**
+     * Remove CSS that affects the page around the icon or loads something from
+     * another site.
+     */
+    protected function clean_styles( \DOMDocument $dom ): void
+    {
+        $xpath = new \DOMXPath( $dom );
+        foreach ( iterator_to_array( $xpath->query( '//@*' ) ) as $attr ) {
+            $name = strtolower( $attr->nodeName );
+            if ( $name === 'style' ) {
+                $keep = [];
+                foreach ( explode( ';', $attr->value ) as $decl ) {
+                    $parts = array_map( 'trim', explode( ':', $decl, 2 ) );
+                    if ( count( $parts ) === 2 && in_array( strtolower( $parts[0] ), $this->allowed_styles, true ) && $this->is_local_value( $parts[1] ) ) {
+                        $keep[] = $parts[0] . ':' . $parts[1];
+                    }
+                }
+                $element = $attr->ownerElement;
+                $element->removeAttributeNode( $attr );
+                if ( $keep ) {
+                    $element->setAttribute( 'style', implode( ';', $keep ) );
+                }
+            } elseif ( ! $this->is_href( $name ) && preg_match( '/url|image|\\\\/i', $attr->value ) && ! $this->is_local_value( $attr->value ) ) {
+                $attr->ownerElement->removeAttributeNode( $attr );
+            }
+        }
+    }
+
+    /** Whether a CSS value refers to nothing outside the icon: only url(#id) is allowed. */
+    protected function is_local_value( string $value ): bool
+    {
+        $value = preg_replace( '/url\(\s*(["\']?)#[^"\'()\\\\]+\1\s*\)/i', '', $value );
+        return ! preg_match( '#url\s*\(|image(?:-set)?\s*\(|//|/\*|\\\\#i', $value );
+    }
+
     // -----------------------------------------------------------------------
     // White-as-mask detection & conversion
     // -----------------------------------------------------------------------
@@ -431,8 +505,11 @@ class JVM_RTI_SVG_Sanitizer
     private function handle_white_masks( \DOMDocument $dom, JVM_RTI_SVG_Sanitizer_Result $result ): void
     {
         $xpath = new \DOMXPath( $dom );
-        foreach ( $xpath->query( '//svg | //g | //symbol' ) as $parent ) {
-            if ( ! ( $parent instanceof \DOMElement ) ) {
+        // local-name(), because "//g" does not match elements that have a namespace.
+        $query = "//*[local-name()='svg' or local-name()='g' or local-name()='symbol']";
+        foreach ( iterator_to_array( $xpath->query( $query ) ) as $parent ) {
+            // White and black have another meaning in a mask.
+            if ( ! ( $parent instanceof \DOMElement ) || $this->is_inside_mask( $parent ) ) {
                 continue;
             }
             $analysis = $this->analyse_siblings( $parent );
@@ -457,6 +534,7 @@ class JVM_RTI_SVG_Sanitizer
     {
         $shape_tags = [ 'path', 'rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line', 'use', 'g' ];
         $dark = $white = $other = [];
+        $white_on_top = true;
 
         foreach ( $parent->childNodes as $child ) {
             if ( ! ( $child instanceof \DOMElement ) ) {
@@ -466,12 +544,12 @@ class JVM_RTI_SVG_Sanitizer
                 continue;
             }
             $fill = $this->get_effective_fill( $child );
-            if ( $fill === null ) {
-                continue;
-            }
-            if ( $this->is_white( $fill ) ) {
+            if ( $fill !== null && $this->is_white( $fill ) ) {
                 $white[] = $child;
-            } elseif ( $this->is_dark( $fill ) ) {
+                $white_on_top = $white_on_top && $this->is_plain_shape( $child );
+            } elseif ( $fill !== null && $this->is_dark( $fill ) ) {
+                // A shape above a white one must not be cut out.
+                $white_on_top = $white_on_top && ! $white && $this->is_plain_shape( $child );
                 $dark[] = $child;
             } else {
                 $other[] = $child;
@@ -481,10 +559,25 @@ class JVM_RTI_SVG_Sanitizer
         if ( empty( $white ) ) {
             return [ 'pattern' => 'none', 'dark_elements' => [], 'white_elements' => [] ];
         }
-        if ( ! empty( $dark ) && empty( $other ) ) {
+        if ( ! empty( $dark ) && empty( $other ) && $white_on_top ) {
             return [ 'pattern' => 'clear', 'dark_elements' => $dark, 'white_elements' => $white ];
         }
         return [ 'pattern' => 'ambiguous', 'dark_elements' => $dark, 'white_elements' => $white ];
+    }
+
+    /** Whether the fill is all there is to see: no outline and no shapes inside it. */
+    private function is_plain_shape( \DOMElement $element ): bool
+    {
+        if ( in_array( strtolower( $element->localName ), [ 'g', 'use' ], true ) ) {
+            return false;
+        }
+        for ( $node = $element; $node instanceof \DOMElement; $node = $node->parentNode ) {
+            $stroke = $this->extract_style_property( $node->getAttribute( 'style' ), 'stroke' ) ?? $node->getAttribute( 'stroke' );
+            if ( $stroke !== '' ) {
+                return strtolower( trim( $stroke ) ) === 'none';
+            }
+        }
+        return true;
     }
 
     private function get_effective_fill( \DOMElement $element ): ?string
@@ -528,13 +621,17 @@ class JVM_RTI_SVG_Sanitizer
     private function convert_to_mask( \DOMDocument $dom, \DOMElement $parent, array $analysis ): bool
     {
         $this->mask_counter++;
-        $mask_id  = 'jvm-mask-' . $this->mask_counter;
+        $mask_id  = $this->id_prefix . 'mask-' . $this->mask_counter;
         $svg_root = $dom->documentElement;
         $defs     = $this->get_or_create_defs( $dom, $svg_root );
 
-        $mask = $dom->createElement( 'mask' );
+        $mask = $dom->createElementNS( $svg_root->namespaceURI, 'mask' );
         $mask->setAttribute( 'id', $mask_id );
-        $mask->appendChild( $this->create_mask_background_rect( $dom, $svg_root->getAttribute( 'viewBox' ) ) );
+        // So JVM_RTI_Native_Icons can recognize it: the native Icon block has no masks.
+        $mask->setAttribute( 'data-jvm-cutout', '1' );
+        // The viewBox does not apply inside a group, that can have a transform.
+        $view_box = $parent === $svg_root ? $svg_root->getAttribute( 'viewBox' ) : '';
+        $mask->appendChild( $this->create_mask_background_rect( $dom, $view_box ) );
 
         foreach ( $analysis['white_elements'] as $white_el ) {
             $clone = $white_el->cloneNode( true );
@@ -545,15 +642,11 @@ class JVM_RTI_SVG_Sanitizer
 
         $defs->appendChild( $mask );
 
-        if ( strtolower( $parent->nodeName ) === 'g' ) {
-            $parent->setAttribute( 'mask', "url(#{$mask_id})" );
-        } else {
-            $wrapper = $dom->createElement( 'g' );
-            $wrapper->setAttribute( 'mask', "url(#{$mask_id})" );
-            $parent->insertBefore( $wrapper, $analysis['dark_elements'][0] );
-            foreach ( $analysis['dark_elements'] as $dark_el ) {
-                $wrapper->appendChild( $dark_el );
-            }
+        $wrapper = $dom->createElementNS( $svg_root->namespaceURI, 'g' );
+        $wrapper->setAttribute( 'mask', "url(#{$mask_id})" );
+        $parent->insertBefore( $wrapper, $analysis['dark_elements'][0] );
+        foreach ( $analysis['dark_elements'] as $dark_el ) {
+            $wrapper->appendChild( $dark_el );
         }
 
         foreach ( $analysis['white_elements'] as $white_el ) {
@@ -573,7 +666,7 @@ class JVM_RTI_SVG_Sanitizer
         if ( $list->length > 0 ) {
             return $list->item( 0 );
         }
-        $defs = $dom->createElement( 'defs' );
+        $defs = $dom->createElementNS( $svg_root->namespaceURI, 'defs' );
         if ( $svg_root->firstChild ) {
             $svg_root->insertBefore( $defs, $svg_root->firstChild );
         } else {
@@ -584,7 +677,7 @@ class JVM_RTI_SVG_Sanitizer
 
     private function create_mask_background_rect( \DOMDocument $dom, string $viewbox ): \DOMElement
     {
-        $rect  = $dom->createElement( 'rect' );
+        $rect  = $dom->createElementNS( $dom->documentElement->namespaceURI, 'rect' );
         $rect->setAttribute( 'fill', 'white' );
         $parts = preg_split( '/[\s,]+/', trim( $viewbox ) );
         if ( count( $parts ) === 4 ) {
@@ -690,7 +783,7 @@ class JVM_RTI_SVG_Sanitizer
     {
         $parent = $element->parentNode;
         while ( $parent instanceof \DOMElement ) {
-            if ( strtolower( $parent->nodeName ) === 'mask' ) {
+            if ( strtolower( $parent->localName ) === 'mask' ) {
                 return true;
             }
             $parent = $parent->parentNode;
@@ -792,16 +885,7 @@ class JVM_RTI_SVG_Sanitizer
         $id_nodes = $xpath->query( '//@id' );
 
         if ( $this->options['remove_ids'] ) {
-            foreach ( iterator_to_array( $id_nodes ) as $attr ) {
-                if ( ! ( $attr instanceof \DOMAttr ) ) {
-                    continue;
-                }
-                $owner = $attr->ownerElement;
-                if ( $owner && strtolower( $owner->nodeName ) === 'mask' ) {
-                    continue; // always preserve mask IDs
-                }
-                $owner?->removeAttribute( 'id' );
-            }
+            $this->clean_ids( $xpath );
             return;
         }
 
@@ -837,6 +921,71 @@ class JVM_RTI_SVG_Sanitizer
         }
     }
 
+    /**
+     * Remove ids that are not used in the icon itself, and give the others a
+     * unique name. Gradients, <use>, clip paths and masks don't work without.
+     */
+    private function clean_ids( \DOMXPath $xpath ): void
+    {
+        $attributes = iterator_to_array( $xpath->query( '//@*' ) );
+
+        // Call $rename for every id that an attribute refers to.
+        $map = function ( \DOMAttr $attr, callable $rename ): string {
+            $value = $attr->value;
+            if ( $this->is_href( $attr->nodeName ) ) {
+                $value = trim( $value );
+                return str_starts_with( $value, '#' ) ? '#' . $rename( substr( $value, 1 ) ) : $attr->value;
+            }
+            if ( in_array( $attr->nodeName, [ 'begin', 'end' ], true ) ) {
+                // Animations that wait for another one: begin="first.end+0.2s".
+                return preg_replace_callback( '/([a-z_][\w-]*)(?=\.[a-z])/i', fn( $m ) => $rename( $m[1] ), $value );
+            }
+            return preg_replace_callback(
+                '/url\(\s*(["\']?)#([^"\'()]+?)\1\s*\)/i',
+                fn( $m ) => 'url(#' . $rename( trim( $m[2] ) ) . ')',
+                $value
+            );
+        };
+
+        $used = [];
+        foreach ( $attributes as $attr ) {
+            $map( $attr, function ( $id ) use ( &$used ) {
+                $used[ $id ] = true;
+                return $id;
+            } );
+        }
+
+        $names = [];
+        foreach ( $attributes as $attr ) {
+            if ( $attr->nodeName !== 'id' ) {
+                continue;
+            }
+            $id = $attr->value;
+            if ( ! isset( $used[ $id ] ) ) {
+                $attr->ownerElement->removeAttribute( 'id' );
+                continue;
+            }
+            // Keep the names of an earlier run, so the result stays the same.
+            $names[ $id ] ??= preg_match( '/^jvm-[0-9a-f]{8}-/', $id ) ? $id : $this->id_prefix . ( count( $names ) + 1 );
+            $attr->ownerElement->setAttribute( 'id', $names[ $id ] );
+        }
+
+        foreach ( $attributes as $attr ) {
+            if ( $attr->nodeName === 'id' ) {
+                continue;
+            }
+            $value = $map( $attr, fn( $id ) => $names[ $id ] ?? $id );
+            if ( $value === $attr->value ) {
+                continue;
+            }
+            if ( $attr->namespaceURI ) {
+                $attr->ownerElement->setAttributeNS( $attr->namespaceURI, $attr->nodeName, $value );
+            } else {
+                $attr->ownerElement->setAttribute( $attr->nodeName, $value );
+            }
+        }
+    }
+
     // -----------------------------------------------------------------------
     // Empty group removal
     // -----------------------------------------------------------------------
@@ -853,7 +1002,7 @@ class JVM_RTI_SVG_Sanitizer
     private function remove_empty_groups_pass( \DOMDocument $dom ): bool
     {
         $removed = false;
-        foreach ( iterator_to_array( ( new \DOMXPath( $dom ) )->query( '//g' ) ) as $g ) {
+        foreach ( iterator_to_array( ( new \DOMXPath( $dom ) )->query( "//*[local-name()='g']" ) ) as $g ) {
             if ( ! $g->hasChildNodes() || $this->has_only_whitespace( $g ) ) {
                 $g->parentNode?->removeChild( $g );
                 $removed = true;

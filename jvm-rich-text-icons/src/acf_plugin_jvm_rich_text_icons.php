@@ -38,7 +38,8 @@ class JVM_acf_plugin_jvm_rich_text_icons {
         // include field
         add_action('acf/include_field_types',   array($this, 'include_field')); // v5
 
-        add_action( 'admin_init', array( $this, 'load_admin_assets') );
+        // Only on screens with ACF fields.
+        add_action( 'acf/input/admin_enqueue_scripts', array( $this, 'load_admin_assets') );
         add_action( 'wp_ajax_acf/fields/jvm-richtext-insert-icons/query', array( $this, 'select2_ajax_request' ) );
         add_action( 'acf/input/admin_footer', array( $this, 'fix_select2_html') );
     }
@@ -52,12 +53,7 @@ class JVM_acf_plugin_jvm_rich_text_icons {
         $icons = JVM_Richtext_icons::get_icons();
         $css_class = JVM_Richtext_icons::get_class_prefix();
 
-        $s = false;
-        if (isset($_POST['s'])) {
-            if (!empty($_POST['s'])) {
-                $s = $_POST['s'];
-            }
-        }
+        $s = isset( $_POST['s'] ) && is_string( $_POST['s'] ) ? wp_unslash( $_POST['s'] ) : '';
 
         $icons_out = [];
         foreach ($icons as $ic) {
@@ -141,10 +137,9 @@ class JVM_acf_plugin_jvm_rich_text_icons {
 
         wp_enqueue_script(
             'jvm-rich-text-icons-acf', // Handle.
-            $js_file, // Block.build.js: We register the block here. Built with Webpack.
-            //array( 'wp-i18n', 'wp-element', 'wp-editor' ), // Dependencies, defined above.
-            array(),
-            null, // filemtime( plugin_dir_path( __DIR__ ) . 'dist/blocks.build.js' ), // Version: filemtime — Gets file modification time.
+            $js_file,
+            array( 'acf-input' ),
+            '2.1.2',
             true // Enqueue the script in the footer.
         );
 

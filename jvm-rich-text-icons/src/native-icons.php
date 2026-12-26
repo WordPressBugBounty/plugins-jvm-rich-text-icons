@@ -212,6 +212,11 @@ class JVM_RTI_Native_Icons
     {
         $style = self::get_presentation($element);
 
+        $cutout = self::get_cutout($element, $style["mask"] ?? "");
+        if ($cutout) {
+            unset($style["mask"]);
+        }
+
         if (($style["display"] ?? "") === "none") {
             return true;
         }
@@ -251,6 +256,16 @@ class JVM_RTI_Native_Icons
                 if (!self::collect_paths($child, $inherited, $transform, $opacity, $paths)) {
                     return false;
                 }
+            }
+            // The white shapes, as they were in the original file.
+            $first = count($paths);
+            foreach ($cutout as $shape) {
+                if (!self::collect_paths($shape, $inherited, $transform, $opacity, $paths)) {
+                    return false;
+                }
+            }
+            for ($i = $first; $i < count($paths); $i++) {
+                $paths[$i]["fill"] = "#fff";
             }
             return true;
         }
@@ -322,6 +337,29 @@ class JVM_RTI_Native_Icons
             $values["mask"] = "unsupported-transform";
         }
         return $values;
+    }
+
+    /**
+     * The sanitizer turns white shapes on top of an icon into a mask, which the
+     * native block does not support. Get those shapes back.
+     *
+     * @return DOMElement[] Empty if there is no mask, or another one.
+     */
+    private static function get_cutout(DOMElement $element, $value)
+    {
+        if (strtolower($element->localName) !== "g" || !preg_match('/^url\(#([^"\')]+)\)$/', $value, $match)) {
+            return [];
+        }
+        foreach ($element->ownerDocument->getElementsByTagName("mask") as $mask) {
+            if ($mask->getAttribute("id") === $match[1] && $mask->hasAttribute("data-jvm-cutout")) {
+                $shapes = array_filter(iterator_to_array($mask->childNodes), function ($node) {
+                    return $node instanceof DOMElement;
+                });
+                // The first one is the background.
+                return array_slice($shapes, 1);
+            }
+        }
+        return [];
     }
 
     /**

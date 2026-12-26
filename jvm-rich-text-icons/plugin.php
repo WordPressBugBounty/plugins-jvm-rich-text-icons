@@ -2,7 +2,7 @@
 /**
  * Plugin Name: JVM Rich Text Icons
  * Description: Insert icons anywhere in your content. Inline in text, as a block, or in ACF fields. Includes Font Awesome and supports custom SVG icons.
- * Version: 2.1.1
+ * Version: 2.1.2
  * Author: Joris van Montfort
  * Author URI: https://jorisvm.nl
  * Text Domain: jvm-rich-text-icons
@@ -10,7 +10,7 @@
  *
  * @category Gutenberg
  * @author Joris van Montfort
- * @version 2.1.1
+ * @version 2.1.2
  * @package JVM Rich Text Icons
  */
 

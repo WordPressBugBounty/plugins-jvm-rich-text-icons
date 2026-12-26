@@ -1,6 +1,5 @@
 import { __ } from "@wordpress/i18n";
 import { Component, Fragment, createRef } from "@wordpress/element";
-import { compose } from "@wordpress/compose";
 import { BlockControls } from "@wordpress/block-editor";
 import { insert } from "@wordpress/rich-text";
 import { ToolbarGroup, Popover, ToolbarButton } from "@wordpress/components";
@@ -9,7 +8,7 @@ import IconPicker from "./icon-picker";
 
 let classPrefix = jvm_richtext_icon_settings.base_class;
 
-class IconMap extends Component {
+export default class IconMap extends Component {
   constructor() {
     super(...arguments);
 
@@ -107,4 +106,3 @@ class IconMap extends Component {
   }
 }
 
-export default compose()(IconMap);

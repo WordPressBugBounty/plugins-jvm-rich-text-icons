@@ -227,8 +227,8 @@ msgid "Remove IDs"
 msgstr "ID's verwijderen"
 
 #: src/settings.php:491
-msgid "Strip id attributes to prevent DOM collisions when the same icon appears multiple times on a page. IDs on mask elements are always preserved."
-msgstr "Strip id-attributen om DOM-botsingen te voorkomen wanneer hetzelfde icoon meerdere keren op een pagina verschijnt. ID's op maskerelementen blijven altijd behouden."
+msgid "Remove id attributes that are not used and give the others a unique name, to prevent collisions between icons on the same page."
+msgstr "Verwijder id-attributen die niet worden gebruikt en geef de andere een unieke naam, om botsingen tussen iconen op dezelfde pagina te voorkomen."
 
 #: src/settings.php:494
 msgid "Convert white masks"
@@ -315,10 +315,6 @@ msgstr "Icoon kleur overschrijven"
 #: src/init.php:86
 msgid "Donate to Support"
 msgstr "Doneer om te steunen"
-
-#: src/init.php:110
-msgid "Insert icon"
-msgstr "Icoon invoegen"
 
 #: src/init.php:323
 msgid "Enjoying %1$s? Please consider %2$sleaving a review%3$s — it helps other WordPress users find this plugin."

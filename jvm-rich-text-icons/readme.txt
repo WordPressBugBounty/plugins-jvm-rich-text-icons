@@ -4,7 +4,7 @@ Donate link: https://www.paypal.com/donate/?hosted_button_id=VXZJG9GC34JJU
 Tags: icon, svg, font-awesome, gutenberg, icon-block
 Requires at least: 5.4
 Tested up to: 7.2
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Playground: true
@@ -119,6 +119,14 @@ add_filter( 'jvm_richtext_icons_register_native_icons', '__return_false');
 5. The result: icons in text, buttons and columns, in the colors of your theme or a color you choose.
 
 == Changelog ==
+
+= 2.1.2 =
+* Security: the SVG sanitizer now only accepts known SVG elements. A script hidden in another element could survive. It also removes CSS that affects the page around the icon or loads files from another site. Use "Sanitize All Icons" on the Tools & Settings tab to check the icons you already uploaded.
+* Fixed icons with a gradient or a `<use>` element becoming empty after uploading, and most Figma icons not being available in the native Icon block. "Remove IDs" now keeps the ids an icon needs. Icons that are already affected have to be uploaded again.
+* Fixed "Convert white masks" not doing anything for most icons. White shapes are only converted if they are on top of the icon.
+* The icon CSS is no longer loaded on every admin page if ACF is active.
+* Fixed the maximum file size on the settings page, and the icon dialog not closing when you click next to it.
+* All settings are now removed when the plugin is deleted. Removed unused code.
 
 = 2.1.1 =
 * Security: the ACF "JVM Icon" field accepted any submitted value and returned it unescaped. If the field was shown on a form that users with a low role can submit, such as their profile, they could store a script (stored XSS). Values are now checked when saving, loading and displaying the field. Reported through Wordfence.

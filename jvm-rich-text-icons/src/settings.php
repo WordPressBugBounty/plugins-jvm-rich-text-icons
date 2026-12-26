@@ -85,7 +85,7 @@ class JVM_Richtext_icons_settings {
                 'jvm-rich-text-icons-settings-js', // Handle.
                 plugins_url( '/dist/settings.js', dirname( __FILE__ ) ),
                 array( 'jquery-ui-dialog'), // Dependencies, defined above.
-                '2.1.1', // filemtime( plugin_dir_path( __DIR__ ) . 'dist/blocks.build.js' ), // Version: filemtime — Gets file modification time.
+                '2.1.2', // filemtime( plugin_dir_path( __DIR__ ) . 'dist/blocks.build.js' ), // Version: filemtime — Gets file modification time.
                 true // Enqueue the script in the footer.
             );
 
@@ -579,7 +579,7 @@ class JVM_Richtext_icons_settings {
             ],
             'sanitizer_remove_ids' => [
                 'label' => __('Remove IDs', 'jvm-rich-text-icons'),
-                'desc'  => __('Strip id attributes to prevent DOM collisions when the same icon appears multiple times on a page. IDs on mask elements are always preserved.', 'jvm-rich-text-icons'),
+                'desc'  => __('Remove id attributes that are not used and give the others a unique name, to prevent collisions between icons on the same page.', 'jvm-rich-text-icons'),
             ],
             'sanitizer_convert_white_masks' => [
                 'label' => __('Convert white masks', 'jvm-rich-text-icons'),
